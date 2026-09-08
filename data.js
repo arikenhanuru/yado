@@ -61,5 +61,6 @@ const HOTELS = [
   { id: "kakoi-amane", name: "Kakoi 雨音（箱根）", pref: "神奈川県", city: "箱根町", price: "", lat: 35.271, lng: 139.014, photo: "", url: "https://kakoi.co.jp/", note: "仙石原の森に佇む一棟貸し山荘。" },
   { id: "kakoi-fumi", name: "Kakoi 文弥（箱根）", pref: "神奈川県", city: "箱根町", price: "", lat: 35.271, lng: 139.015, photo: "", url: "https://kakoi.co.jp/", note: "仙石原・築30年を継ぐ一棟貸しの別荘。" },
   { id: "kakoi-setsurei", name: "Kakoi 雪嶺（富士ヶ嶺）", pref: "山梨県", city: "富士河口湖町", price: "", lat: 35.43, lng: 138.63, photo: "", url: "https://kakoi.co.jp/", note: "富士ヶ嶺・富士を望む一棟貸し邸宅。" },
-  { id: "kakoi-sowa", name: "Kakoi 蒼波（伊豆）", pref: "静岡県", city: "伊東市", price: "", lat: 34.902, lng: 139.132, photo: "", url: "https://kakoi.co.jp/", note: "伊豆・相模湾を望む薪火サウナ付き一棟貸し。" }
+  { id: "kakoi-sowa", name: "Kakoi 蒼波（伊豆）", pref: "静岡県", city: "伊東市", price: "", lat: 34.902, lng: 139.132, photo: "", url: "https://kakoi.co.jp/", note: "伊豆・相模湾を望む薪火サウナ付き一棟貸し。" },
+  { id: "villa-kagura", name: "ヴィラ楓倉", pref: "栃木県", city: "那須塩原市", price: "", lat: 36.982, lng: 139.762, photo: "https://www.villa-kagura.com/files/index/img03.jpg", url: "https://www.villa-kagura.com/", note: "塩原温泉・限定2棟の露天風呂付きプライベートヴィラ。" }
 ];
