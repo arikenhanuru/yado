@@ -62,5 +62,7 @@ const HOTELS = [
   { id: "kakoi-fumi", name: "Kakoi 文弥（箱根）", pref: "神奈川県", city: "箱根町", price: "", lat: 35.271, lng: 139.015, photo: "", url: "https://kakoi.co.jp/", note: "仙石原・築30年を継ぐ一棟貸しの別荘。" },
   { id: "kakoi-setsurei", name: "Kakoi 雪嶺（富士ヶ嶺）", pref: "山梨県", city: "富士河口湖町", price: "", lat: 35.43, lng: 138.63, photo: "", url: "https://kakoi.co.jp/", note: "富士ヶ嶺・富士を望む一棟貸し邸宅。" },
   { id: "kakoi-sowa", name: "Kakoi 蒼波（伊豆）", pref: "静岡県", city: "伊東市", price: "", lat: 34.902, lng: 139.132, photo: "", url: "https://kakoi.co.jp/", note: "伊豆・相模湾を望む薪火サウナ付き一棟貸し。" },
-  { id: "villa-kagura", name: "ヴィラ楓倉", pref: "栃木県", city: "那須塩原市", price: "", lat: 36.982, lng: 139.762, photo: "https://www.villa-kagura.com/files/index/img03.jpg", url: "https://www.villa-kagura.com/", note: "塩原温泉・限定2棟の露天風呂付きプライベートヴィラ。" }
+  { id: "villa-kagura", name: "ヴィラ楓倉", pref: "栃木県", city: "那須塩原市", price: "", lat: 36.982, lng: 139.762, photo: "https://www.villa-kagura.com/files/index/img03.jpg", url: "https://www.villa-kagura.com/", note: "塩原温泉・限定2棟の露天風呂付きプライベートヴィラ。" },
+  { id: "andriver-katsuura", name: "and RIVER 勝浦", pref: "千葉県", city: "勝浦市", price: "", lat: 35.229, lng: 140.256, photo: "https://static.wixstatic.com/media/4705f1_dbe4838ca59f44888d3d90490d06f636~mv2.jpg/v1/fill/w_1200,h_675,al_c,q_85,enc_avif,quality_auto/4705f1_dbe4838ca59f44888d3d90490d06f636~mv2.jpg", url: "https://www.andriver-katsuura.com/", note: "勝浦・夷隅川源流。滝を望む1日1組の貸別荘、天然鉱泉露天とサウナ。" },
+  { id: "izu-cliff-house", name: "Izu Cliff House", pref: "静岡県", city: "南伊豆町", price: "", lat: 34.62, lng: 138.83, photo: "https://prd-assets.chillnn.com/public/1795681d06827c/settings/hotelInfomation/main-kv-image.1620699598178.jpeg", url: "https://www.chillnn.com/ja/1795681d06827c/", note: "南伊豆・崖上のモダニズム建築。国立公園の絶景一棟貸し。" }
 ];
