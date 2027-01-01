@@ -70,8 +70,9 @@ PC と iPhone の両方で見る。
 
 ## 既知の課題
 
-- 座標がおおよその宿が多い。地図や公式情報から取ったのは次の17軒で、残りは地名からの見当:
-  `hoshinoya-fuji` `okuyugawara-yui` `itsukiri` `bettei-shiki` `izu-ishinoie` `soneka` `sansyuyu` `fuyonoyado` `tsumugi` `miyako21` `anorino` `others-iseshima` `aconcagua-minamiaso` `shoen-hanare` `bros-resort-kyonan` `suiko-atagawa` `andriver-katsuura`
+- 座標は2027年1月に見直し済み（公式サイトのGoogleマップのピン、番地の住所検索、ページ内の地図の順に採用）。おおよそのままなのは次の宿:
+  住所が非公開の `kakoi-*` 4邸、番地が地図に載っておらず大字の中心に置いた `izu-cliff-house` `zenagi` `shinra-yoro` `hono-aso`、広域の地図しかない `koshikano-onsen`
+- 系列の宿（SHINRA、リトリート、リゾグラ）は、ページに運営会社や別の宿の住所が並ぶ。そのまま信用しない
 - 料金は全宿で空欄。項目を続けるか、別の形にするかは未定
 - 写真は直リンクなので、宿側の変更で表示されなくなることがある
 - 開業時期のメモが古くなる（`shijima-atami` `hakone-g` `hono-aso` など）
