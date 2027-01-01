@@ -2,6 +2,10 @@ name = "yado"
 main = "worker.js"
 compatibility_date = "2026-10-01"
 
+# 一言メモの下書きに使う（無料枠あり。キーは不要）
+[ai]
+binding = "AI"
+
 # 公開してよい設定だけ。PASSPHRASE と GITHUB_TOKEN は `npx wrangler secret put` で登録する（ここに書かない）
 [vars]
 REPO = "arikenhanuru/yado"

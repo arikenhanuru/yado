@@ -100,6 +100,10 @@
   .abody h2{margin:0;font-size:18px;color:var(--ink-strong)}
   .lab{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--ink-muted)}
   .lab input{padding:11px 12px;font-size:16px;text-align:left}
+  .labrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .labrow .ag-link{padding:4px 0;font-size:12px}
+  .labrow .ag-link:disabled{color:var(--ink-muted);cursor:default}
+  textarea.ag-input{padding:11px 12px;font-size:16px;line-height:1.6;text-align:left;resize:vertical}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .ph-pick{position:relative;padding:0;border:2px solid transparent;border-radius:var(--radius-10);overflow:hidden;background:none;cursor:pointer}
@@ -292,16 +296,20 @@ function applyPending(){
 }
 function remember(o){const id=o.id||o.hotel.id;store.set("pending",[...store.get("pending",[]).filter(p=>(p.id||p.hotel.id)!==id),{...o,at:Date.now()}]);applyOp(o)}
 
-async function call(path,body){
-  let r;try{r=await fetch(API+path,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+encodeURIComponent(store.get("pass",""))},body:JSON.stringify(body),signal:AbortSignal.timeout(40000)})}
-  catch{throw new Error("つながりませんでした。通信を確かめて、もう一度試してください。")}
+async function call(path,body,wait=40000){
+  let r;try{r=await fetch(API+path,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+encodeURIComponent(store.get("pass",""))},body:JSON.stringify(body),signal:AbortSignal.timeout(wait)})}
+  catch{throw Object.assign(new Error("つながりませんでした。通信を確かめて、もう一度試してください。"),{offline:true})}
   const j=await r.json().catch(()=>({})); if(r.ok)return j;
   if(r.status===401)store.set("pass",null);
   throw Object.assign(new Error(j.error||"うまくいきませんでした。"),{status:r.status});
 }
+// 読み取りは何度やっても安全なので、通信が詰まったら1回だけ自動でやり直す（登録や削除は二重になるのでやり直さない）
+async function readUrl(url,onRetry){
+  try{return await call("/read",{url},10000)}catch(x){if(!x.offline)throw x;onRetry();return call("/read",{url},28000)}
+}
 const box=$("#add"), show=html=>{box.innerHTML=html;if(!box.open)box.showModal();box.scrollTop=0};
 const msg=(c,t)=>box.querySelector("#am").innerHTML=t?`<p class="ag-msg ${c}">${esc(t)}</p>`:"";
-function busy(on,label){const b=box.querySelector("button.main");if(!b)return;b.dataset.t??=b.textContent;b.textContent=on?label:b.dataset.t;box.querySelectorAll("button:not([data-x])").forEach(x=>x.disabled=on)}
+function busy(on,label){const b=box.querySelector("button.main");if(!b)return;b.dataset.t??=b.textContent;b.textContent=on?label:b.dataset.t;box.querySelectorAll("button:not([data-x]):not([data-draft])").forEach(x=>x.disabled=on)}
 // 合言葉は最初の1回だけ聞き、この端末に覚えておく
 function ask(next,note=""){
   show(`<form class="abody"><h2>合言葉を入れてください</h2><p class="ag-note">宿の追加や編集は、合言葉を知っている人だけができます。この端末では次から聞きません。</p><label class="lab">合言葉<input class="ag-input" type="password" id="pw" autocomplete="current-password" required></label><div id="am"></div><div class="foot"><button type="button" class="ag-btn ag-btn-glass" data-x>やめる</button><button class="ag-btn main">次へ</button></div></form>`);
@@ -319,8 +327,8 @@ function addStart(url=""){
     try{if(!web(u))throw 0;k=key(u)}catch{return msg("is-bad","エラー：https:// から始まるURLを入れてください。")}
     const reg=HOTELS.filter(h=>web(h.url)), dup=reg.filter(h=>key(h.url)===k), sib=dup.length?dup:reg.filter(h=>host(h.url)===host(u));
     if(sib.length&&warned!==u){warned=u;return msg("is-warn",`確認：${dup.length?"このURLの宿は登録済みです":"同じサイトの宿が登録済みです"}（${sib.map(h=>h.name).join("、")}）。別の宿なら、もう一度「読み取る」を押してください。`)}
-    msg("","サイトを読み取っています。10秒ほどかかることがあります。");busy(true,"読み取り中");
-    try{const r=await call("/read",{url:u});if(f.isConnected&&box.open)form({...r,note:""},r)}
+    msg("","サイトを読み取っています。ふつうは数秒で終わります。");busy(true,"読み取り中");
+    try{const r=await readUrl(u,()=>{if(f.isConnected)msg("is-warn","確認：時間がかかっているため、もう一度読み取っています。")});if(f.isConnected&&box.open)form({...r,note:""},r)}
     catch(x){if(!f.isConnected||!box.open)return;if(x.status===401)return ask(()=>addStart(u),"エラー："+x.message);
       busy(false);msg("is-bad","エラー："+x.message);
       if(!f.querySelector("[data-hand]")){const b=document.createElement("button");b.type="button";b.className="ag-btn ag-btn-glass";b.dataset.hand="";b.textContent="手で入力する";b.onclick=()=>form({url:$("#u").value.trim()},{photos:[],warnings:[]});f.querySelector(".foot").prepend(b)}}};
@@ -335,7 +343,7 @@ function form(h,read){
   <label class="lab">宿名<input class="ag-input" type="text" id="an" value="${v("name")}" maxlength="80" required></label>
   <div class="two"><label class="lab">都道府県<select class="ag-select" id="ap" required><option value="">選んでください</option>${ORDER.map(p=>`<option ${p===h.pref?"selected":""}>${p}</option>`).join("")}</select></label><label class="lab">市町村<input class="ag-input" type="text" id="ac" value="${v("city")}" maxlength="30"></label></div>
   ${read?.address?`<p class="ag-cardsub">読み取った住所：${esc(read.address)}</p>`:""}
-  <label class="lab">一言メモ<input class="ag-input" type="text" id="ao" value="${v("note")}" maxlength="200" placeholder="場所と特徴を短く"></label>
+  <div class="lab"><span class="labrow"><label for="ao">一言メモ</label><button type="button" class="ag-link" data-draft></button></span><textarea class="ag-input" id="ao" rows="2" maxlength="200" placeholder="場所と特徴を短く">${v("note")}</textarea></div>
   <div id="am"></div><div class="foot">${isNew?"":`<button type="button" class="ag-btn ag-btn-glass danger" data-del>削除する</button>`}<button type="button" class="ag-btn ag-btn-glass" data-x>やめる</button><button class="ag-btn main">${isNew?"登録する":"保存する"}</button></div></form>`);
   const f=box.querySelector("form"), picks=f.querySelector(".picks");
   const draw=()=>picks.innerHTML=photos.map((s,i)=>`<button type="button" class="ph-pick" data-p="${esc(s)}" aria-label="写真${i+1}" aria-pressed="${s===photo}"><span class="pic"><img src="${esc(s)}" alt=""></span></button>`).join("")+`<button type="button" class="ph-pick none" data-p="" aria-pressed="${!photo}">写真なし</button>`;
@@ -352,6 +360,14 @@ function form(h,read){
     // 都道府県を直したときは、読み取った位置が別の場所なので使わない
     const moved=h.pref&&$("#ap").value!==h.pref, hotel={...(isNew?{}:{id:h.id}),price:h.price||"",lat:moved?0:h.lat||0,lng:moved?0:h.lng||0,url:h.url||"",...values()};
     send(isNew?"登録中":"保存中",isNew?"/add":"/update",{hotel},r=>{remember({type:isNew?"add":"update",hotel:r.hotel});if(isNew){state.pref=null;setQ("");state.sort=$("#sort").value="new";state.view="list";scrollTo(0,0)}toast(isNew?"完了：追加しました。ほかの端末には数分で反映されます":"完了：保存しました")})};
+  // 一言メモの下書き。待っているあいだに自分で書き始めたら、上書きしない
+  const memo=$("#ao"), db=f.querySelector("[data-draft]"); let typed=false; memo.addEventListener("input",()=>typed=true);
+  const label=()=>db.textContent=memo.value.trim()?"下書きを作り直す":"下書きを作る";
+  const draft=async()=>{typed=false;db.disabled=true;db.textContent="下書きを作っています…";const ph=memo.placeholder;if(!memo.value)memo.placeholder="サイトの内容から下書きを作っています…";
+    try{const n=(await call("/note",{url:h.url,text:read?.text,address:read?.address,name:$("#an").value.trim()},30000)).note;if(!f.isConnected)return;if(typed){}else if(n)memo.value=n;else msg("is-warn","確認：メモの下書きを作れませんでした。手で入れるか、空のまま登録できます。")}
+    catch(x){if(f.isConnected)msg("is-warn",`確認：${x.message}手で入れるか、空のまま保存できます。`)}
+    finally{memo.placeholder=ph;db.disabled=false;label()}};
+  db.hidden=!web(h.url); db.onclick=draft; label(); if(read?.text)draft();
   const del=f.querySelector("[data-del]"); if(del)del.onclick=()=>{const i=HOTELS.findIndex(x=>x.id===h.id),old=HOTELS[i],before=HOTELS[i+1]?.id;
     send("削除中","/delete",{id:h.id},()=>{remember({type:"delete",id:h.id});toast(`完了：「${old.name}」を削除しました`,async()=>{toast("元に戻しています…");try{const r=await call("/add",{hotel:old,before});remember({type:"add",hotel:r.hotel,before});render();toast("完了：元に戻しました")}catch(x){toast("エラー："+x.message)}})})};
 }
