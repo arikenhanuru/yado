@@ -77,5 +77,5 @@ PC と iPhone の両方で見る。
 - 系列の宿（SHINRA、リトリート、リゾグラ）は、ページに運営会社や別の宿の住所が並ぶ。そのまま信用しない
 - 料金は全宿で空欄。項目を続けるか、別の形にするかは未定
 - 写真は直リンクなので、宿側の変更で表示されなくなることがある
-- 開業時期のメモが古くなる（`shijima-atami` `hakone-g` `hono-aso` など）
+- 開業時期のメモが古くなる（`shijima-atami` `hakone-g` `hono-aso` `moksa-yase` など）
 - `muishizen-atami` と `hotel-norm-ao` は配列の途中にあり、追加順と少しずれている
