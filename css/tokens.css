@@ -1,0 +1,82 @@
+/* Aurora Glass — generated from tokens.json */
+:root, [data-theme="aurora"] {
+  --bg: #06060f;
+  --aurora-indigo: rgba(84, 74, 228, .72);
+  --aurora-cyan: rgba(34, 150, 180, .42);
+  --aurora-magenta: rgba(190, 48, 140, .34);
+  --aurora-violet: rgba(110, 70, 220, .30);
+  --surface-glass: rgba(12, 12, 30, .55);
+  --surface-side: rgba(10, 10, 24, .62);
+  --surface-field: rgba(255, 255, 255, .05);
+  --surface-hover: rgba(255, 255, 255, .07);
+  --surface-active: rgba(255, 255, 255, .12);
+  --surface-selected: rgba(165, 160, 247, .18);
+  --surface-tip: rgba(14, 14, 32, .94);
+  --line: rgba(255, 255, 255, .10);
+  --line-strong: rgba(255, 255, 255, .16);
+  --line-faint: rgba(255, 255, 255, .06);
+  --ink-strong: #ffffff;
+  --ink: #f4f4ff;
+  --ink-body: #d9daf2;
+  --ink-soft: #c9cbee;
+  --ink-muted: #a8abd2;
+  --ink-dim: #8a8db6;
+  --lavender: #a5a0f7;
+  --lavender-soft: #c7c4fb;
+  --indigo: #665ce0;
+  --cyan: #67e8f9;
+  --sky: #7dd3fc;
+  --pink: #f472b6;
+  --pink-soft: #f9a8d4;
+  --pink-strong: #c92a74;
+  --amber: #fbbf24;
+  --mint: #6ee7b7;
+  --rose: #fb7185;
+  --rose-soft: #fda4af;
+  --tint-lavender: rgba(165, 160, 247, .16);
+  --tint-cyan: rgba(103, 232, 249, .14);
+  --tint-pink: rgba(244, 114, 182, .15);
+  --tint-mint: rgba(110, 231, 183, .13);
+  --tint-rose: rgba(251, 113, 133, .14);
+  --tint-amber: rgba(251, 191, 36, .14);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .08), 0 20px 50px rgba(0, 0, 0, .35);
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, .5);
+  --shadow-button: inset 0 1px 0 rgba(255, 255, 255, .28), 0 8px 22px rgba(102, 92, 224, .45);
+  --shadow-focus: 0 0 0 3px rgba(165, 160, 247, .35);
+}
+:root {
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-24: 24px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-full: 999px;
+  --blur-card: 20px;
+  --blur-side: 24px;
+  --ease-lead: cubic-bezier(.215, .61, .355, 1);
+  --ease-trail: cubic-bezier(.645, .045, .355, 1);
+  --dur-lead: 360ms;
+  --dur-trail: 550ms;
+  --dur-hover: 150ms;
+  --font-sans: Inter, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+}
+.display { font-family: var(--font-sans); font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.metric { font-family: var(--font-sans); font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.metric-sm { font-family: var(--font-sans); font-size: 20px; line-height: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.title { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; }
+.overline { font-family: var(--font-sans); font-size: 10.5px; line-height: 14px; font-weight: 600; letter-spacing: 0.12em; }
+.body { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 500; }
+.small { font-family: var(--font-sans); font-size: 12px; line-height: 18px; font-weight: 400; }
+.caption { font-family: var(--font-sans); font-size: 11px; line-height: 14px; font-weight: 500; }

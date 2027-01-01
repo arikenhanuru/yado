@@ -1,0 +1,9 @@
+name = "yado"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+# 公開してよい設定だけ。PASSPHRASE と GITHUB_TOKEN は `npx wrangler secret put` で登録する（ここに書かない）
+[vars]
+REPO = "arikenhanuru/yado"
+BRANCH = "main"
+ORIGINS = "https://arikenhanuru.github.io"

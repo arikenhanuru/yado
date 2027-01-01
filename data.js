@@ -7,7 +7,7 @@
    ============================================================ */
 
 const HOTELS = [
-  { id: "shijima-atami", name: "SHIJIMA ATAMI", pref: "静岡県", city: "熱海市", price: "", lat: 35.096, lng: 139.077, photo: "https://shijima-atami.com/files/images/home/img_openinfo02.webp", url: "https://shijima-atami.com", note: "熱海・2026年8月開業予定。" },
+  { id: "shijima-atami", name: "SHIJIMA ATAMI", pref: "静岡県", city: "熱海市", price: "", lat: 35.096, lng: 139.077, photo: "https://shijima-atami.com/files/images/home/img_mv04-pc.webp", url: "https://shijima-atami.com", note: "熱海・2026年8月開業予定。" },
   { id: "muishizen-atami", name: "無為自然-ATAMI-", pref: "静岡県", city: "熱海市", price: "", lat: 35.045, lng: 139.098, photo: "https://www.muishizen-atami.com/wp-content/themes/muishizenatami_prd/images/index/mv01.jpg", url: "https://www.muishizen-atami.com/", note: "熱海・網代。海と森を望む客室温泉露天のリゾート。" },
   { id: "hakone-g", name: "箱根G邸", pref: "神奈川県", city: "箱根町", price: "", lat: 35.246, lng: 139.048, photo: "https://hakone-g.jp/lp/images/kv01.jpg", url: "https://hakone-g.jp/lp/", note: "強羅・2026年10月開業。全室温泉露天風呂、オールインクルーシブ。" },
   { id: "nazuna-hakone-miyanoshita", name: "Nazuna 箱根 宮ノ下", pref: "神奈川県", city: "箱根町", price: "", lat: 35.235, lng: 139.066, photo: "https://www.nazuna.co/wp-content/uploads/2025/03/%E5%A4%96%E8%A6%B301-scaled.jpg", url: "https://www.nazuna.co/property/nazuna-hakone-miyanoshita/", note: "宮ノ下・京町家の意匠。全室露天 or 半露天風呂付き。" },
@@ -42,7 +42,7 @@ const HOTELS = [
   { id: "aconcagua-minamiaso", name: "THE ACONCAGUA RESORTS 南阿蘇", pref: "熊本県", city: "南阿蘇村", price: "", lat: 32.872, lng: 130.9939, photo: "https://www.resort-glamping.com/wp-content/uploads/2023/08/aconcagua02.jpg", url: "https://www.resort-glamping.com/accommodation/gp-acon/", note: "南阿蘇のグランピング。" },
   { id: "manden", name: "漫厘 Manden", pref: "大分県", city: "別府市", price: "", lat: 33.294, lng: 131.424, photo: "https://manden.co.jp/wp-content/uploads/2023/07/IMG_6853-scaled.jpg", url: "https://manden.co.jp/", note: "別府・明礬温泉の宿。" },
   { id: "the-village-yufuin", name: "The Village 由布院", pref: "大分県", city: "由布市", price: "", lat: 33.272, lng: 131.36, photo: "https://www.oita-glamping.com/wp-content/uploads/2022/06/mv001.jpg", url: "https://www.oita-glamping.com/", note: "由布院のグランピング。" },
-  { id: "kazenohibiki", name: "由布院温泉グランピング 風の響き", pref: "大分県", city: "由布市", price: "", lat: 33.268, lng: 131.36, photo: "https://kazenohibiki.com/wp-content/uploads/2025/05/47E44E5D-7932-4815-9356-156470947348.jpeg", url: "https://kazenohibiki.com/", note: "由布院・温泉グランピング。" },
+  { id: "kazenohibiki", name: "由布院温泉グランピング 風の響き", pref: "大分県", city: "由布市", price: "", lat: 33.268, lng: 131.36, photo: "https://kazenohibiki.com/wp02/wp-content/uploads/2025/05/250527-049-640x640.jpg", url: "https://kazenohibiki.com/", note: "由布院・温泉グランピング。" },
   { id: "villa-montpetre", name: "Villa montpetre", pref: "鹿児島県", city: "霧島市", price: "", lat: 31.852, lng: 130.86, photo: "https://montpetre.net/img/top/topSlider01.jpg", url: "https://montpetre.net/", note: "霧島のヴィラ。" },
   { id: "shoen-hanare", name: "水車の宿 松苑", pref: "鹿児島県", city: "霧島市", price: "", lat: 31.8919, lng: 130.8274, photo: "https://shoenhanare.com/img/top/main1.jpg", url: "https://shoenhanare.com/", note: "霧島の離れ宿。" },
   { id: "koshikano-onsen", name: "こしかの温泉グランピング", pref: "鹿児島県", city: "霧島市", price: "", lat: 31.873, lng: 130.752, photo: "https://koshikano-onsen.com/assets/img/top/top-img-01.jpg", url: "https://koshikano-onsen.com/", note: "霧島・温泉グランピング。" },

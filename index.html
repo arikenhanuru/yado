@@ -2,316 +2,384 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#1f3a34">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06060f">
 <title>宿コレクション</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/bundle.css">
 <style>
-  :root{
-    --bg:#f4f1ea; --card:#fff; --ink:#23211d; --muted:#8a8478;
-    --accent:#1f3a34; --accent2:#c0813b; --line:#e6e1d6; --shadow:0 4px 14px rgba(40,35,25,.08);
-    --side:240px;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   [hidden]{display:none !important}
-  html,body{margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  *{-webkit-tap-highlight-color:transparent}
+  :root{color-scheme:dark}
+  /* 長いページでも光が伸びないよう、背景は画面に固定する */
+  .bg{position:fixed;inset:0;z-index:-1}
+  button,input,select,textarea{font-family:inherit}
 
-  header{background:var(--accent);color:#fff;padding:16px 18px;position:sticky;top:0;z-index:30;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;align-items:center;gap:12px}
-  .menu-btn{display:none;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;width:38px;height:38px;font-size:18px;cursor:pointer;flex:none}
-  header h1{margin:0;font-size:19px;letter-spacing:.04em;font-weight:700;flex:none}
-  header .count{font-size:13px;color:#d9cdb6}
-  .search{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:11px;padding:7px 12px;min-width:200px;max-width:320px;flex:1}
-  .search input{flex:1;border:0;background:transparent;color:#fff;font-size:16px;outline:none;min-width:0}
-  .search input::placeholder{color:#cfc6b3}
+  .i-pin{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E")}
+  .i-grid{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='1.5'/%3E%3Crect x='13.5' y='13.5' width='6.5' height='6.5' rx='1.5'/%3E%3C/svg%3E")}
+  .i-plus{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
+  .i-x{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")}
+  .i-out{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E")}
+  .i-share{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1'/%3E%3C/svg%3E")}
+  .i-filter{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 7h16M7 12h10M10 17h4'/%3E%3C/svg%3E")}
+  .i-filter,.i-pin,.i-grid,.i-plus,.i-x,.i-out,.i-share{-webkit-mask-image:var(--m);mask-image:var(--m)}
 
-  .layout{display:flex;align-items:flex-start;width:100%;margin:0}
+  /* サイドバー */
+  .ag-side{max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:none}
+  .region-head{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:var(--radius-10);background:none;color:var(--ink-body);font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+  .region-head:hover{background:var(--surface-hover)}
+  .region-head .ag-ico{width:12px;height:12px;color:var(--ink-muted);transition:transform var(--dur-hover)}
+  .region-head[aria-expanded="false"] .ag-ico{transform:rotate(-90deg)}
+  .n{margin-left:auto;font-size:11.5px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
+  .region .ag-navitem{padding-left:30px}
+  .region-head:focus-visible,.hcard:focus-visible,.near:focus-visible,.bar button:focus-visible,.ph-pick:focus-visible{outline:2px solid var(--lavender);outline-offset:2px}
 
-  /* ---- サイドバー ---- */
-  .sidebar{width:var(--side);flex:none;padding:16px 12px 40px 18px;position:sticky;top:68px;max-height:calc(100vh - 68px);overflow-y:auto}
-  .side-title{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 6px 10px}
-  .side-all{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px;color:var(--ink)}
-  .side-all.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-  .side-all .n{color:var(--muted);font-weight:600}
-  .side-all.active .n{color:#cfe3dc}
+  .m-search{display:none}
+  .sel{appearance:none;padding:8px 32px 8px 14px;border-radius:var(--radius-10);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;background:var(--surface-field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8abd2' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 10px center/14px no-repeat}
+  .sel option{color:#111;background:#fff}
+  .sel:focus-visible{outline:2px solid var(--lavender);outline-offset:2px}
+  .ag-tab{display:inline-flex;align-items:center;gap:6px}
+  .ag-tab .ag-ico{width:14px;height:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 4px}
+  .fchip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--radius-8);border:1px solid var(--line-strong);background:var(--tint-lavender);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer}
+  .fchip .ag-ico{width:12px;height:12px}
 
-  .region{margin-bottom:4px}
-  .region-head{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;padding:8px 6px;font-size:14px;font-weight:700;color:var(--accent);cursor:pointer;border-radius:8px}
-  .region-head:hover{background:rgba(31,58,52,.06)}
-  .region-head .caret{transition:transform .18s;font-size:11px;color:var(--muted)}
-  .region.collapsed .caret{transform:rotate(-90deg)}
-  .region-head .r-name{flex:1;text-align:left}
-  .region-head .r-count{font-size:12px;color:var(--muted);font-weight:600}
-  .region-list{overflow:hidden}
-  .region.collapsed .region-list{display:none}
-  .pref-item{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:7px 10px 7px 24px;font-size:14px;color:var(--ink);cursor:pointer;border-radius:8px}
-  .pref-item:hover{background:rgba(192,129,59,.1)}
-  .pref-item.active{background:var(--accent);color:#fff}
-  .pref-item .n{font-size:12px;color:var(--muted)}
-  .pref-item.active .n{color:#cfe3dc}
+  /* 宿カード：写真が主役。なめらかな背景の上なので blur は省き、スクロールを軽くする */
+  .grid{display:grid;gap:var(--space-16);grid-template-columns:repeat(auto-fill,minmax(265px,1fr))}
+  .hcard{display:flex;flex-direction:column;padding:0;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:var(--radius-16);border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),var(--surface-glass);box-shadow:var(--shadow-card);transition:border-color var(--dur-hover),background-color var(--dur-hover);content-visibility:auto;contain-intrinsic-size:auto 300px}
+  .hcard:hover{border-color:rgba(165,160,247,.55);background-color:rgba(40,38,84,.55)}
+  .pic{position:relative;display:block;aspect-ratio:3/2;width:100%;overflow:hidden;background:radial-gradient(80% 90% at 15% 0%,var(--aurora-indigo),transparent 75%),radial-gradient(70% 80% at 100% 100%,var(--aurora-magenta),transparent 75%),#0c0c1e}
+  .pic .plate{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;font-size:15px;font-weight:600;color:var(--ink-soft)}
+  .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .hbody{display:flex;flex-direction:column;gap:4px;padding:14px 16px 16px}
+  .hname{font-size:15.5px;line-height:1.4;font-weight:600;color:var(--ink-strong)}
+  .hloc{font-size:12px;color:var(--lavender-soft)}
+  .hnote{font-size:12.5px;line-height:1.6;color:var(--ink-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
-  /* ---- メイン ---- */
-  .main{flex:1;min-width:0;padding:14px 16px 60px}
-  .toolbar{display:flex;justify-content:space-between;align-items:center;margin:2px 0 12px;gap:10px;flex-wrap:wrap}
-  .result-count{font-size:14px;color:var(--muted);font-weight:600}
-  .clear-btn{font-size:13px;color:var(--accent2);background:none;border:0;cursor:pointer;padding:4px}
-  .clear-btn:hover{text-decoration:underline}
+  #map{height:calc(100vh - 130px);min-height:420px;border-radius:var(--radius-16);border:1px solid var(--line);background:#0c0c1e;z-index:0;box-shadow:var(--shadow-card)}
+  .leaflet-tile-pane{filter:invert(1) hue-rotate(200deg) brightness(.85) contrast(.9) saturate(.7)}
+  .dotpin{width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:var(--lavender);border:2px solid #fff;box-shadow:0 0 10px rgba(165,160,247,.9)}
+  .leaflet-tooltip{background:var(--surface-tip);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius-8);box-shadow:var(--shadow-pop);font:600 12px var(--font-sans)}
+  .leaflet-tooltip:before{display:none}
+  .leaflet-bar a{background:#14142a;color:var(--ink);border-color:var(--line)!important}
+  .leaflet-bar a:hover{background:#22223f;color:#fff}
+  .leaflet-bar a.leaflet-disabled{background:#14142a;color:var(--ink-dim)}
+  .leaflet-container .leaflet-control-attribution{background:rgba(6,6,15,.7);color:var(--ink-muted)}
+  .leaflet-control-attribution a{color:var(--ink-soft)!important}
+  .empty{padding:56px 20px;text-align:center;color:var(--ink-muted);font-size:13px}
+  .empty b{display:block;margin-bottom:6px;font-size:15px;color:var(--ink-strong)}
 
-  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(265px,1fr))}
-  .card{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;border:1px solid var(--line);transition:transform .15s,box-shadow .15s;text-decoration:none;color:inherit}
-  .card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(40,35,25,.14)}
-  .thumb{position:relative;aspect-ratio:16/10;overflow:hidden}
-  .ph{position:absolute;inset:0;background:#1f3a34;display:flex;align-items:center;justify-content:center;padding:12px}
-  .ph-name{color:#ecdcae;font-size:14px;font-weight:700;text-align:center;line-height:1.45}
-  .ph-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .thumb .pref{position:absolute;bottom:9px;left:9px;font-size:12px;font-weight:700;background:rgba(31,58,52,.9);color:#fff;padding:3px 10px;border-radius:6px;z-index:2}
-  .card-body{padding:13px 15px 15px;display:flex;flex-direction:column;gap:6px;flex:1}
-  .card h3{margin:0;font-size:17px;line-height:1.35}
-  .loc{font-size:12.5px;color:var(--muted);margin:0;display:flex;align-items:center;gap:3px}
-  .note{font-size:13px;color:#6b6457;margin:0}
-  .price{font-size:14px;color:var(--accent2);font-weight:700;display:flex;align-items:center;gap:5px}
-  .price .lbl{font-size:11px;color:var(--muted);font-weight:600}
-  .card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px;gap:8px}
-  .ext{font-size:13px;color:var(--accent2);font-weight:700;white-space:nowrap}
+  /* 詳細（PCは右から、iPhoneは下から） */
+  dialog{color:var(--ink);font-family:var(--font-sans);border:1px solid var(--line-strong);padding:0;background:#10101f;box-shadow:var(--shadow-pop)}
+  dialog::backdrop{background:rgba(3,3,10,.66)}
+  #detail{margin:16px 16px 16px auto;width:440px;max-width:none;height:calc(100vh - 32px);max-height:none;border-radius:var(--radius-20);overflow-y:auto}
+  #detail .pic{aspect-ratio:4/3}
+  .close{position:absolute;z-index:3;top:12px;right:12px;width:40px;height:40px;background:rgba(6,6,15,.72);color:#fff}
+  .dbody{padding:20px;display:flex;flex-direction:column;gap:16px}
+  .dbody h2{margin:0;font-size:22px;line-height:1.35;letter-spacing:-.01em;color:var(--ink-strong)}
+  .dbody p{margin:0;font-size:14px;line-height:1.8;color:var(--ink-body)}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .acts .ag-btn{justify-content:center;padding:11px 14px;text-decoration:none}
+  .acts .wide{grid-column:1/-1}
+  .acts .ag-ico{width:15px;height:15px}
+  .near{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:0;border-radius:var(--radius-12);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .near:hover{background:var(--surface-hover)}
+  .near .pic{flex:none;width:72px;aspect-ratio:3/2!important;border-radius:var(--radius-8)}
+  .near .plate{display:none}
+  .near b{display:block;font-size:13px;font-weight:600;color:var(--ink-strong)}
+  .near small{font-size:12px;color:var(--ink-muted)}
 
-  .empty{text-align:center;color:var(--muted);padding:60px 20px}
-  .empty .big{font-size:40px;margin-bottom:10px}
-  .backdrop{display:none}
+  /* 追加 */
+  #add{width:560px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);border-radius:var(--radius-20);overflow-y:auto}
+  .abody{padding:22px;display:flex;flex-direction:column;gap:14px}
+  .abody h2{margin:0;font-size:18px;color:var(--ink-strong)}
+  .lab{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--ink-muted)}
+  .lab input{padding:11px 12px;font-size:16px;text-align:left}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .ph-pick{position:relative;padding:0;border:2px solid transparent;border-radius:var(--radius-10);overflow:hidden;background:none;cursor:pointer}
+  .ph-pick[aria-pressed="true"]{border-color:var(--lavender);box-shadow:var(--shadow-focus)}
+  .foot{display:flex;justify-content:flex-end;gap:8px}
+  .toast button{margin-left:14px}
+  .ag-select{text-align:left;padding:11px 12px;font-size:16px}
+  .ag-select option{color:#111;background:#fff}
+  .picks .ph-pick.none{display:grid;place-items:center;aspect-ratio:3/2;border:1px dashed var(--line-strong);color:var(--ink-muted);font-size:12px}
+  .picks .ph-pick.none[aria-pressed="true"]{border:2px solid var(--lavender);color:var(--ink-strong)}
+  .msgs{display:flex;flex-direction:column;gap:8px}
+  .foot .danger{margin-right:auto;color:var(--rose-soft)}
+  .ag-btn:disabled{opacity:.55;cursor:default}
+  .toast{position:fixed;z-index:50;left:50%;bottom:28px;transform:translateX(-50%);background:var(--surface-tip);border:1px solid var(--line-strong);border-radius:var(--radius-10);padding:10px 16px;font-size:13px;box-shadow:var(--shadow-pop)}
 
-  .tb-left{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .sort-sel{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer}
-  .view-toggle{display:flex;gap:6px}
-  .vt-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 15px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px}
-  .vt-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-  #map{width:100%;height:72vh;min-height:420px;border-radius:14px;border:1px solid var(--line);overflow:hidden;z-index:1}
-  .pin-dot{width:15px;height:15px;background:var(--accent2);border:2px solid #fff;border-radius:50%;box-shadow:0 1px 5px rgba(0,0,0,.45)}
-  .map-pop{width:180px}
-  .map-pop img{width:100%;height:96px;object-fit:cover;border-radius:8px;display:block;margin-bottom:7px}
-  .map-pop h4{margin:0 0 3px;font-size:15px;line-height:1.3}
-  .map-pop .mp-pref{font-size:12px;color:var(--muted);margin-bottom:5px}
-  .map-pop a{font-size:13px;color:var(--accent2);font-weight:700;text-decoration:none}
-
-  @media(max-width:760px){
-    .menu-btn{display:block}
-    header h1{font-size:17px}
-    .search{min-width:120px}
-    .sidebar{position:fixed;top:0;left:0;height:100vh;max-height:none;width:280px;background:var(--bg);z-index:40;transform:translateX(-100%);transition:transform .25s;box-shadow:4px 0 20px rgba(0,0,0,.15);padding-top:18px}
-    .sidebar.open{transform:translateX(0)}
-    .backdrop.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:35}
+  .bar{display:none}
+  @media(min-width:901px) and (max-width:1180px){.ag-shell{grid-template-columns:212px minmax(0,1fr);gap:16px}}
+  @media(max-width:900px){
+    .ag-shell{grid-template-columns:minmax(0,1fr);padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
+    .ag-main{gap:12px}
+    .ag-side{display:none}
+    .ag-side.sheet{display:flex;position:fixed;z-index:30;inset:auto 0 0 0;top:auto;max-height:78vh;border-radius:20px 20px 0 0;background:#10101f;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+    .bar.solid{background:#1b1b34}
+    .ag-side.sheet .ag-brand,.ag-side.sheet .ag-search{display:none}
+    .ag-side .ag-navitem,.region-head{min-height:44px;font-size:15px}
+    .scrim{position:fixed;inset:0;z-index:29;background:rgba(3,3,10,.66)}
+    .ag-head{align-items:center;padding-bottom:0;flex-wrap:nowrap}
+    .ag-toolbar .ag-tabs,.ag-toolbar .ag-btn{display:none}
+    .sel{min-height:40px}
+    .m-search{display:flex;position:sticky;top:8px;z-index:10;padding:10px 12px;background:#15152a;border-color:var(--line-strong)}
+    .m-search input{font-size:16px}
     .grid{grid-template-columns:1fr 1fr;gap:10px}
-    .card h3{font-size:14px}
-    .card-body{padding:8px 10px 10px}
+    .hbody{padding:10px 12px 12px}.hname{font-size:13.5px}.hloc{font-size:11.5px}.hnote{display:none}
+    #map{height:calc(100dvh - 236px)}
+    .bar{position:fixed;z-index:31;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);padding:6px;border-radius:var(--radius-20);border:1px solid var(--line-strong);background:rgba(18,18,38,.9);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--shadow-pop)}
+    .bar button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border:0;border-radius:14px;background:none;color:var(--ink-muted);font-size:11px;font-weight:600}
+    .bar .ag-ico{width:20px;height:20px}
+    .bar [aria-current="true"]{background:var(--surface-selected);color:var(--ink-strong)}
+    #detail{margin:auto 0 0;width:100%;height:auto;max-height:92dvh;border-radius:20px 20px 0 0}
+    #add{margin:auto 0 0;width:100%;max-width:none;border-radius:20px 20px 0 0}
+    .toast{bottom:100px;width:max-content;max-width:88vw}
   }
+  @media(max-width:360px){.grid{grid-template-columns:1fr}}
+  @media(prefers-reduced-motion:reduce){.hcard,.region-head .ag-ico{transition:none}}
 </style>
 </head>
 <body>
-<header>
-  <button class="menu-btn" id="menuBtn" aria-label="エリア">☰</button>
-  <h1>宿コレクション</h1>
-  <span class="count" id="totalCount"></span>
-  <div class="search">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#cfc6b3" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-    <input id="searchInput" type="search" placeholder="宿名・メモで検索…" autocomplete="off">
-  </div>
-</header>
-
-<div class="layout">
-  <aside class="sidebar" id="sidebar">
-    <p class="side-title">エリアで絞り込み</p>
-    <button class="side-all active" id="allBtn">
-      <span>すべて</span><span class="n" id="allCount"></span>
-    </button>
-    <div id="regions"></div>
+<div class="bg ag-bg"></div>
+<div class="ag-shell">
+  <aside class="ag-side" id="side" aria-label="エリアで絞り込み">
+    <div class="ag-brand"><span class="ag-logo"></span><span class="ag-brandname">宿コレクション</span></div>
+    <label class="ag-search"><span class="ag-ico ag-ico-search" aria-hidden="true"></span><input class="q" id="q" type="search" placeholder="宿名・場所で検索" aria-label="検索" autocomplete="off"><span class="ag-kbd">⌘K</span></label>
+    <div class="ag-navlabel">AREA</div>
+    <div id="areas"></div>
   </aside>
+  <div class="scrim" id="scrim" hidden></div>
 
-  <main class="main">
-    <div class="toolbar">
-      <div class="tb-left">
-        <div class="view-toggle">
-          <button class="vt-btn active" id="btnList">☰ 一覧</button>
-          <button class="vt-btn" id="btnMap">📍 地図</button>
+  <main class="ag-main">
+    <header class="ag-head">
+      <div><h1 class="ag-h1" id="h1"></h1><p class="ag-sub" id="sub" aria-live="polite"></p></div>
+      <div class="ag-toolbar">
+        <select class="sel" id="sort" aria-label="並び替え"><option value="new">新しい順</option><option value="old">古い順</option><option value="pref">エリア順</option><option value="name">宿名順</option></select>
+        <div class="ag-tabs" id="tabs" role="tablist" aria-label="表示の切り替え">
+          <button class="ag-tab" role="tab" data-view="list"><span class="ag-ico i-grid"></span>一覧</button>
+          <button class="ag-tab" role="tab" data-view="map"><span class="ag-ico i-pin"></span>地図</button>
         </div>
-        <select class="sort-sel" id="sortSel" aria-label="並び替え">
-          <option value="new">新しい順</option>
-          <option value="old">古い順</option>
-          <option value="pref">エリア順（北→南）</option>
-          <option value="name">宿名順</option>
-        </select>
+        <button class="ag-btn" data-add><span class="ag-ico i-plus"></span>宿を追加</button>
       </div>
-      <span class="result-count" id="resultCount"></span>
-      <button class="clear-btn" id="clearBtn" hidden>絞り込みを解除</button>
-    </div>
+    </header>
+    <label class="ag-search m-search"><span class="ag-ico ag-ico-search" aria-hidden="true"></span><input class="q" type="search" placeholder="宿名・場所で検索" aria-label="検索" autocomplete="off"></label>
+    <div class="chips" id="chips" hidden></div>
     <div class="grid" id="grid"></div>
     <div id="map" hidden></div>
-    <div class="empty" id="empty" hidden><div class="big">🏞️</div><p>条件に合う宿がありません。</p></div>
+    <div class="empty" id="empty" hidden><b>条件に合う宿がありません</b>検索の言葉を短くするか、エリアの絞り込みを外してください。</div>
   </main>
 </div>
-<div class="backdrop" id="backdrop"></div>
 
+<nav class="bar" aria-label="メニュー">
+  <button data-view="list"><span class="ag-ico i-grid"></span>一覧</button>
+  <button data-view="map"><span class="ag-ico i-pin"></span>地図</button>
+  <button id="areaBtn"><span class="ag-ico i-filter"></span>エリア</button>
+  <button data-add><span class="ag-ico i-plus"></span>追加</button>
+</nav>
+
+<dialog id="detail" aria-label="宿の詳細"></dialog>
+<dialog id="add" aria-label="宿を追加"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
 <script>
-  const $ = s => document.querySelector(s);
-  const state = { pref:null, q:"", sort:"new" };
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const REGIONS=[["北海道",["北海道"]],["東北",["青森県","岩手県","宮城県","秋田県","山形県","福島県"]],["関東",["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"]],["中部",["新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県"]],["近畿",["三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県"]],["中国",["鳥取県","島根県","岡山県","広島県","山口県"]],["四国",["徳島県","香川県","愛媛県","高知県"]],["九州・沖縄",["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"]]];
+const ORDER=REGIONS.flatMap(r=>r[1]);
+// 追加・編集・削除の窓口（Cloudflare Workers）のURL。空のあいだは見るだけのサイトになる。合言葉はここに書かない
+const API=window.YADO_API??"https://yado.arikenken5537.workers.dev";
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const state={pref:null,q:"",sort:"new",view:"list"}, closed=new Set(store.get("closed",[]));
+let map=null, markers=[];
 
-  // 地方 → 都道府県（北→南）
-  const REGIONS = [
-    ["北海道", ["北海道"]],
-    ["東北",   ["青森県","岩手県","宮城県","秋田県","山形県","福島県"]],
-    ["関東",   ["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"]],
-    ["中部",   ["新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県"]],
-    ["近畿",   ["三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県"]],
-    ["中国",   ["鳥取県","島根県","岡山県","広島県","山口県"]],
-    ["四国",   ["徳島県","香川県","愛媛県","高知県"]],
-    ["九州・沖縄", ["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"]],
-  ];
+/* ---- デザインシステムの「伸びて縮むピル」 ---- */
+function agSlidePill(box,target,axis){
+  const y=axis!=="x",a=y?"top":"left",b=y?"bottom":"right",size=y?box.clientHeight:box.clientWidth;
+  const start=y?target.offsetTop:target.offsetLeft,len=y?target.offsetHeight:target.offsetWidth;
+  const to={[a]:start,[b]:size-start-len}; let pill=box.querySelector(":scope > .ag-pill");
+  const place=()=>{pill.style[a]=to[a]+"px";pill.style[b]=to[b]+"px"};
+  if(!pill){pill=document.createElement("span");pill.className="ag-pill";pill.setAttribute("aria-hidden","true");box.prepend(pill);box.classList.add("has-pill");place();return}
+  const fwd=to[a]>(parseFloat(pill.style[a])||0),lead=fwd?b:a,trail=fwd?a:b;
+  pill.style.transition=matchMedia("(prefers-reduced-motion: reduce)").matches?"none":`${lead} var(--dur-lead) var(--ease-lead), ${trail} var(--dur-trail) var(--ease-trail)`;
+  place();
+}
 
-  // エリア順の並び替えに使う県の順番（サイドバーと同じ）
-  const PREF_ORDER = REGIONS.flatMap(([, prefs])=>prefs);
+const web=u=>/^https?:\/\//i.test(u||"")?u:"";
+const pic=h=>`<span class="pic"><span class="plate">${esc(h.name)}</span>${h.photo?`<img src="${esc(h.photo)}" alt="" loading="lazy" decoding="async">`:""}</span>`;
+document.addEventListener("error",e=>{if(e.target.tagName==="IMG"&&e.target.closest(".pic"))e.target.remove()},true);
+const loc=h=>[h.pref,h.city].filter(Boolean).join(" ");
 
-  function countFor(pref){ return HOTELS.filter(h=>h.pref===pref).length; }
+function matches(h){
+  if(state.pref&&h.pref!==state.pref)return false;
+  const hay=[h.name,h.pref,h.city,h.note].join(" ").toLowerCase();
+  return state.q.toLowerCase().split(/\s+/).every(w=>hay.includes(w));
+}
+function sorted(list){
+  const i=h=>HOTELS.indexOf(h),a=[...list];
+  return state.sort==="old"?a.sort((x,y)=>i(x)-i(y)):state.sort==="pref"?a.sort((x,y)=>ORDER.indexOf(x.pref)-ORDER.indexOf(y.pref)||i(x)-i(y)):state.sort==="name"?a.sort((x,y)=>x.name.localeCompare(y.name,"ja")):a.sort((x,y)=>i(y)-i(x));
+}
+function areas(){
+  const c=p=>HOTELS.filter(h=>h.pref===p).length, item=(p,label,n)=>`<button class="ag-navitem" data-pref="${p}" ${(state.pref||"")===p?'aria-current="page"':""}>${label}<span class="n">${n}</span></button>`;
+  $("#areas").innerHTML=`<nav class="ag-nav">${item("","すべて",HOTELS.length)}</nav>`+REGIONS.map(([r,ps])=>{
+    const has=ps.filter(c); if(!has.length)return "";
+    return `<div class="region"><button class="region-head" data-region="${r}" aria-expanded="${!closed.has(r)}"><span class="ag-ico ag-ico-chevron-down"></span>${r}<span class="n">${has.reduce((s,p)=>s+c(p),0)}</span></button><nav class="ag-nav" ${closed.has(r)?"hidden":""}>${has.map(p=>item(p,p,c(p))).join("")}</nav></div>`}).join("");
+}
+function render(){
+  areas();
+  const list=sorted(HOTELS.filter(matches)), prefs=new Set(list.map(h=>h.pref)).size;
+  $("#h1").textContent=state.pref||"泊まりたい宿";
+  $("#sub").textContent=state.pref||state.q?`${list.length}軒が見つかりました`:`${list.length}軒・${prefs}の都道府県`;
+  $("#chips").hidden=!(state.pref||state.q);
+  $("#chips").innerHTML=(state.pref?`<button class="fchip" data-clear="pref">${esc(state.pref)}<span class="ag-ico i-x"></span></button>`:"")+(state.q?`<button class="fchip" data-clear="q">「${esc(state.q)}」<span class="ag-ico i-x"></span></button>`:"");
+  const isMap=state.view==="map";
+  $("#grid").hidden=isMap; $("#map").hidden=!isMap; $("#empty").hidden=list.length>0; $("#sort").hidden=isMap;
+  if(!isMap)$("#grid").innerHTML=list.map(h=>`<button class="hcard" data-id="${esc(h.id)}">${pic(h)}<span class="hbody"><span class="hname">${esc(h.name)}</span><span class="hloc">${esc(loc(h))}</span>${h.note?`<span class="hnote">${esc(h.note)}</span>`:""}</span></button>`).join("");
+  else drawMap(list);
+  $$(".ag-tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===state.view));
+  $$(".bar [data-view]").forEach(b=>b.setAttribute("aria-current",b.dataset.view===state.view));
+  if($("#tabs").offsetWidth)agSlidePill($("#tabs"),$(`.ag-tab[data-view="${state.view}"]`),"x");
+}
+function drawMap(list){
+  if(!window.L){$("#map").textContent="地図を読み込めませんでした。";return}
+  if(!map){map=L.map("map").setView([36.5,137.5],5);L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{minZoom:5,maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(map)}
+  map.invalidateSize(); markers.forEach(m=>m.remove());
+  markers=list.filter(h=>h.lat&&h.lng).map(h=>L.marker([h.lat,h.lng],{title:h.name,alt:h.name,icon:L.divIcon({className:"",html:'<div class="dotpin"></div>',iconSize:[14,14]})}).bindTooltip(esc(h.name),{direction:"top",offset:[0,-8]}).on("click",()=>open(h.id)).addTo(map));
+  if(markers.length)map.fitBounds(L.featureGroup(markers).getBounds().pad(.15),{maxZoom:12,animate:false});
+}
 
-  // 折りたたみ状態の保存（使えない環境でも安全に）
-  const store = {
-    get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
-    set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
-  };
+/* ---- 詳細：URLに #宿ID を付け、iPhoneの「戻る」で閉じられるようにする ---- */
+let pushed=false;
+function open(id,swap){ if(swap)history.replaceState(null,"","#"+id); else{pushed=true;history.pushState(null,"","#"+id)} route() }
+function route(){
+  const h=HOTELS.find(x=>x.id===decodeURIComponent(location.hash.slice(1))), d=$("#detail");
+  if(!h){if(d.open)d.close();return}
+  const km=o=>Math.hypot((o.lat-h.lat)*111,(o.lng-h.lng)*111*Math.cos(h.lat*Math.PI/180));
+  const near=h.lat?HOTELS.filter(o=>o!==h&&o.lat).sort((a,b)=>km(a)-km(b)).slice(0,3):[];
+  d.innerHTML=`<button class="ag-iconbtn close" aria-label="閉じる"><span class="ag-ico i-x"></span></button>${pic(h)}
+   <div class="dbody"><div><h2>${esc(h.name)}</h2><span class="hloc">${esc(loc(h))}</span></div>${h.note?`<p>${esc(h.note)}</p>`:""}
+   <div class="acts">${web(h.url)?`<a class="ag-btn wide" href="${esc(h.url)}" target="_blank" rel="noopener"><span class="ag-ico i-out"></span>公式サイトを見る</a>`:""}
+   <a class="ag-btn ag-btn-glass" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name+" "+loc(h))}"><span class="ag-ico i-pin"></span>Googleマップ</a>
+   <button class="ag-btn ag-btn-glass" data-share><span class="ag-ico i-share"></span>共有する</button>${API?`<button class="ag-btn ag-btn-glass wide" data-edit="${esc(h.id)}">編集する</button>`:""}</div>
+   ${near.length?`<div><h3 class="ag-title" style="margin-bottom:6px">近くの宿</h3>${near.map(o=>`<button class="near" data-near="${esc(o.id)}">${pic(o)}<span><b>${esc(o.name)}</b><small>${esc(loc(o))}・約${Math.max(1,Math.round(km(o)))}km</small></span></button>`).join("")}</div>`:""}</div>`;
+  d.querySelector("[data-share]").onclick=async()=>{const data={title:h.name,url:h.url||location.href};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.url);toast("完了：リンクをコピーしました")}}catch(e){if(e.name!=="AbortError")toast("エラー：共有できませんでした")}};
+  if(!d.open)d.showModal(); d.scrollTop=0;
+}
+$("#detail").addEventListener("click",e=>{const n=e.target.closest("[data-near]"),ed=e.target.closest("[data-edit]");if(ed){const h=HOTELS.find(x=>x.id===ed.dataset.edit);$("#detail").close();form(h)}else if(n)open(n.dataset.near,true);else if(e.target===$("#detail")||e.target.closest(".close"))$("#detail").close()});
+$("#detail").addEventListener("close",()=>{if(!location.hash)return;if(pushed){pushed=false;history.back()}else history.replaceState(null,"",location.pathname+location.search)});
+addEventListener("popstate",()=>{pushed=false;route()});
 
-  function buildSidebar(){
-    $("#allCount").textContent = `全 ${HOTELS.length}`;
-    const wrap = $("#regions");
-    wrap.innerHTML = "";
-    REGIONS.forEach(([rname, prefs])=>{
-      const present = prefs.filter(p=>countFor(p)>0);
-      if(present.length===0) return;                 // 登録のない地方は非表示
-      const rtotal = present.reduce((s,p)=>s+countFor(p),0);
-      const collapsed = store.get("col:"+rname, false);
+/* ---- 追加・編集・削除 ---- */
+// 保存してから公開サイトに反映されるまで数分かかるので、その間はこの端末で変更を重ねて見せる
+const same=(a,b)=>["name","pref","city","price","lat","lng","photo","url","note"].every(k=>a[k]===b[k]);
+function applyOp(o){
+  const i=HOTELS.findIndex(h=>h.id===(o.id||o.hotel.id));
+  if(o.type==="delete"){if(i>=0)HOTELS.splice(i,1)}
+  else if(i>=0)HOTELS[i]=o.hotel;
+  else if(o.type==="add"){const b=HOTELS.findIndex(h=>h.id===o.before);HOTELS.splice(b<0?HOTELS.length:b,0,o.hotel)}
+}
+function applyPending(){
+  const ops=store.get("pending",[]).filter(o=>Date.now()-o.at<30*60e3&&(o.type==="delete"?HOTELS.some(h=>h.id===o.id):!HOTELS.some(h=>h.id===o.hotel.id&&same(h,o.hotel))));
+  store.set("pending",ops.length?ops:null); ops.forEach(applyOp);
+}
+function remember(o){const id=o.id||o.hotel.id;store.set("pending",[...store.get("pending",[]).filter(p=>(p.id||p.hotel.id)!==id),{...o,at:Date.now()}]);applyOp(o)}
 
-      const region = document.createElement("div");
-      region.className = "region" + (collapsed?" collapsed":"");
+async function call(path,body){
+  let r;try{r=await fetch(API+path,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+encodeURIComponent(store.get("pass",""))},body:JSON.stringify(body),signal:AbortSignal.timeout(40000)})}
+  catch{throw new Error("つながりませんでした。通信を確かめて、もう一度試してください。")}
+  const j=await r.json().catch(()=>({})); if(r.ok)return j;
+  if(r.status===401)store.set("pass",null);
+  throw Object.assign(new Error(j.error||"うまくいきませんでした。"),{status:r.status});
+}
+const box=$("#add"), show=html=>{box.innerHTML=html;if(!box.open)box.showModal();box.scrollTop=0};
+const msg=(c,t)=>box.querySelector("#am").innerHTML=t?`<p class="ag-msg ${c}">${esc(t)}</p>`:"";
+function busy(on,label){const b=box.querySelector("button.main");if(!b)return;b.dataset.t??=b.textContent;b.textContent=on?label:b.dataset.t;box.querySelectorAll("button:not([data-x])").forEach(x=>x.disabled=on)}
+// 合言葉は最初の1回だけ聞き、この端末に覚えておく
+function ask(next,note=""){
+  show(`<form class="abody"><h2>合言葉を入れてください</h2><p class="ag-note">宿の追加や編集は、合言葉を知っている人だけができます。この端末では次から聞きません。</p><label class="lab">合言葉<input class="ag-input" type="password" id="pw" autocomplete="current-password" required></label><div id="am"></div><div class="foot"><button type="button" class="ag-btn ag-btn-glass" data-x>やめる</button><button class="ag-btn main">次へ</button></div></form>`);
+  if(note)msg("is-bad",note); $("#pw").focus();
+  box.querySelector("form").onsubmit=e=>{e.preventDefault();store.set("pass",$("#pw").value.trim());next()};
+}
+const key=u=>{const x=new URL(u);return x.host.replace(/^www\./,"")+x.pathname.replace(/\/(index\.html)?$/,"")};
+const host=u=>new URL(u).host.replace(/^www\./,"");
+function addStart(url=""){
+  if(!store.get("pass"))return ask(()=>addStart(url));
+  show(`<form class="abody"><h2>宿を追加</h2><label class="lab">公式サイトのURL<input class="ag-input" id="u" type="text" inputmode="url" placeholder="https://" autocomplete="off" autocapitalize="off"></label><div id="am"></div><div class="foot"><button type="button" class="ag-btn ag-btn-glass" data-x>やめる</button><button class="ag-btn main">読み取る</button></div></form>`);
+  $("#u").value=url; $("#u").focus(); let warned="";
+  const f=box.querySelector("form");
+  f.onsubmit=async e=>{e.preventDefault();const u=$("#u").value.trim();let k;
+    try{if(!web(u))throw 0;k=key(u)}catch{return msg("is-bad","エラー：https:// から始まるURLを入れてください。")}
+    const reg=HOTELS.filter(h=>web(h.url)), dup=reg.filter(h=>key(h.url)===k), sib=dup.length?dup:reg.filter(h=>host(h.url)===host(u));
+    if(sib.length&&warned!==u){warned=u;return msg("is-warn",`確認：${dup.length?"このURLの宿は登録済みです":"同じサイトの宿が登録済みです"}（${sib.map(h=>h.name).join("、")}）。別の宿なら、もう一度「読み取る」を押してください。`)}
+    msg("","サイトを読み取っています。10秒ほどかかることがあります。");busy(true,"読み取り中");
+    try{const r=await call("/read",{url:u});if(f.isConnected&&box.open)form({...r,note:""},r)}
+    catch(x){if(!f.isConnected||!box.open)return;if(x.status===401)return ask(()=>addStart(u),"エラー："+x.message);
+      busy(false);msg("is-bad","エラー："+x.message);
+      if(!f.querySelector("[data-hand]")){const b=document.createElement("button");b.type="button";b.className="ag-btn ag-btn-glass";b.dataset.hand="";b.textContent="手で入力する";b.onclick=()=>form({url:$("#u").value.trim()},{photos:[],warnings:[]});f.querySelector(".foot").prepend(b)}}};
+}
+// read があれば新規追加、なければ編集
+function form(h,read){
+  const isNew=!!read, photos=[...new Set([...(isNew?[]:[h.photo]),...(read?.photos||[])].filter(Boolean))]; let photo=photos[0]||"";
+  const v=k=>esc(h[k]??"");
+  show(`<form class="abody"><h2>${isNew?"内容を確認":"宿を編集"}</h2>${read?.warnings?.length?`<div class="msgs">${read.warnings.map(w=>`<p class="ag-msg is-warn">確認：${esc(w)}</p>`).join("")}</div>`:""}
+  <div class="lab">写真を選ぶ<div class="picks"></div></div>
+  <label class="lab">写真のURLを直接入れる<input class="ag-input" type="text" inputmode="url" id="apu" placeholder="https://" autocomplete="off"></label>
+  <label class="lab">宿名<input class="ag-input" type="text" id="an" value="${v("name")}" maxlength="80" required></label>
+  <div class="two"><label class="lab">都道府県<select class="ag-select" id="ap" required><option value="">選んでください</option>${ORDER.map(p=>`<option ${p===h.pref?"selected":""}>${p}</option>`).join("")}</select></label><label class="lab">市町村<input class="ag-input" type="text" id="ac" value="${v("city")}" maxlength="30"></label></div>
+  ${read?.address?`<p class="ag-cardsub">読み取った住所：${esc(read.address)}</p>`:""}
+  <label class="lab">一言メモ<input class="ag-input" type="text" id="ao" value="${v("note")}" maxlength="200" placeholder="場所と特徴を短く"></label>
+  <div id="am"></div><div class="foot">${isNew?"":`<button type="button" class="ag-btn ag-btn-glass danger" data-del>削除する</button>`}<button type="button" class="ag-btn ag-btn-glass" data-x>やめる</button><button class="ag-btn main">${isNew?"登録する":"保存する"}</button></div></form>`);
+  const f=box.querySelector("form"), picks=f.querySelector(".picks");
+  const draw=()=>picks.innerHTML=photos.map((s,i)=>`<button type="button" class="ph-pick" data-p="${esc(s)}" aria-label="写真${i+1}" aria-pressed="${s===photo}"><span class="pic"><img src="${esc(s)}" alt=""></span></button>`).join("")+`<button type="button" class="ph-pick none" data-p="" aria-pressed="${!photo}">写真なし</button>`;
+  draw();
+  // 表示できない候補や、小さすぎる画像（飾りや印）は候補から外す
+  const drop=i=>{const b=i.closest(".ph-pick");if(!b||!isNew)return;const p=b.dataset.p;photos.splice(photos.indexOf(p),1);b.remove();if(photo===p){photo=photos[0]||"";picks.querySelectorAll(".ph-pick").forEach(x=>x.setAttribute("aria-pressed",x.dataset.p===photo))}};
+  picks.addEventListener("error",e=>drop(e.target),true);
+  picks.addEventListener("load",e=>{if(e.target.naturalWidth<300)drop(e.target)},true);
+  picks.onclick=e=>{const b=e.target.closest(".ph-pick");if(!b)return;photo=b.dataset.p;picks.querySelectorAll(".ph-pick").forEach(x=>x.setAttribute("aria-pressed",x===b))};
+  $("#apu").onchange=e=>{const u=e.target.value.trim();if(!web(u))return;if(!photos.includes(u))photos.unshift(u);photo=u;draw()};
+  const send=async(label,path,body,done)=>{msg("","");busy(true,label);try{done(await call(path,body));box.close();render()}catch(x){if(x.status===401){const keep=values();return ask(()=>form({...h,...keep},read),"エラー："+x.message)}busy(false);msg("is-bad","エラー："+x.message)}};
+  const values=()=>({name:$("#an").value.trim(),pref:$("#ap").value,city:$("#ac").value.trim(),note:$("#ao").value.trim(),photo});
+  f.onsubmit=e=>{e.preventDefault();
+    // 都道府県を直したときは、読み取った位置が別の場所なので使わない
+    const moved=h.pref&&$("#ap").value!==h.pref, hotel={...(isNew?{}:{id:h.id}),price:h.price||"",lat:moved?0:h.lat||0,lng:moved?0:h.lng||0,url:h.url||"",...values()};
+    send(isNew?"登録中":"保存中",isNew?"/add":"/update",{hotel},r=>{remember({type:isNew?"add":"update",hotel:r.hotel});if(isNew){state.pref=null;setQ("");state.sort=$("#sort").value="new";state.view="list";scrollTo(0,0)}toast(isNew?"完了：追加しました。ほかの端末には数分で反映されます":"完了：保存しました")})};
+  const del=f.querySelector("[data-del]"); if(del)del.onclick=()=>{const i=HOTELS.findIndex(x=>x.id===h.id),old=HOTELS[i],before=HOTELS[i+1]?.id;
+    send("削除中","/delete",{id:h.id},()=>{remember({type:"delete",id:h.id});toast(`完了：「${old.name}」を削除しました`,async()=>{toast("元に戻しています…");try{const r=await call("/add",{hotel:old,before});remember({type:"add",hotel:r.hotel,before});render();toast("完了：元に戻しました")}catch(x){toast("エラー："+x.message)}})})};
+}
+$("#add").addEventListener("click",e=>{if(e.target===$("#add")||e.target.closest("[data-x]"))$("#add").close()});
 
-      const head = document.createElement("button");
-      head.className = "region-head";
-      head.innerHTML = `<span class="caret">▼</span><span class="r-name">${rname}</span><span class="r-count">${rtotal}</span>`;
-      head.onclick = ()=>{ region.classList.toggle("collapsed"); store.set("col:"+rname, region.classList.contains("collapsed")); };
-      region.appendChild(head);
+let tt;function toast(t,undo){const x=$("#toast");x.textContent=t;if(undo){const b=document.createElement("button");b.className="ag-link";b.textContent="元に戻す";b.onclick=undo;x.append(b)}x.hidden=false;clearTimeout(tt);tt=setTimeout(()=>x.hidden=true,undo?10000:3500)}
+function sheet(on){$("#side").classList.toggle("sheet",on);$("#scrim").hidden=!on;$(".bar").classList.toggle("solid",on);$("#areaBtn").setAttribute("aria-current",on);if(on)$$(".bar [data-view]").forEach(b=>b.setAttribute("aria-current",false));else render()}
+function setQ(v){state.q=v.trim();$$(".q").forEach(i=>{if(i.value!==v)i.value=v})}
 
-      const list = document.createElement("div");
-      list.className = "region-list";
-      present.forEach(p=>{
-        const b = document.createElement("button");
-        b.className = "pref-item"; b.dataset.val = p;
-        b.innerHTML = `<span>${p}</span><span class="n">${countFor(p)}</span>`;
-        b.onclick = ()=>{ state.pref = (state.pref===p)?null:p; closeSidebar(); render(); };
-        list.appendChild(b);
-      });
-      region.appendChild(list);
-      wrap.appendChild(region);
-    });
-  }
-
-  // 検索・すべて・クリア
-  $("#totalCount").textContent = `全 ${HOTELS.length} 軒`;
-  $("#searchInput").addEventListener("input", e=>{ state.q=e.target.value.trim(); render(); });
-  $("#allBtn").addEventListener("click", ()=>{ state.pref=null; closeSidebar(); render(); });
-  $("#clearBtn").addEventListener("click", ()=>{ state.pref=null; state.q=""; $("#searchInput").value=""; render(); });
-
-  // スマホ用ドロワー
-  const sidebar=$("#sidebar"), backdrop=$("#backdrop");
-  function openSidebar(){ sidebar.classList.add("open"); backdrop.classList.add("show"); }
-  function closeSidebar(){ sidebar.classList.remove("open"); backdrop.classList.remove("show"); }
-  $("#menuBtn").addEventListener("click", openSidebar);
-  backdrop.addEventListener("click", closeSidebar);
-
-  function matches(h){
-    if(state.pref && h.pref!==state.pref) return false;
-    if(state.q){
-      const hay=[h.name,h.pref,h.note].join(" ").toLowerCase();
-      if(!hay.includes(state.q.toLowerCase())) return false;
-    }
-    return true;
-  }
-  function card(h){
-    const pref=h.pref?`<span class="pref">${h.pref}</span>`:"";
-    const img=h.photo?`<img class="ph-img" src="${h.photo}" alt="${h.name}" loading="lazy" onerror="this.remove()">`:"";
-    const note=h.note?`<p class="note">${h.note}</p>`:"";
-    const price=h.price?`<span class="price"><span class="lbl">1泊</span>¥${h.price}</span>`:"<span></span>";
-    const tag=h.url?"a":"div";
-    const href=h.url?`href="${h.url}" target="_blank" rel="noopener"`:"";
-    const ext=h.url?`<span class="ext">公式サイト ↗</span>`:"";
-    const loc=`<div class="loc">📍 ${h.pref}${h.city?" "+h.city:""}</div>`;
-    return `<${tag} class="card" ${href}><div class="thumb"><div class="ph"><span class="ph-name">${h.name}</span></div>${img}${pref}</div><div class="card-body"><h3>${h.name}</h3>${loc}${note}<div class="card-foot">${price}${ext}</div></div></${tag}>`;
-  }
-  function sortList(list){
-    const idx=h=>HOTELS.indexOf(h);
-    const arr=list.slice();
-    if(state.sort==="old")  return arr.sort((a,b)=>idx(a)-idx(b));
-    if(state.sort==="pref") return arr.sort((a,b)=>(PREF_ORDER.indexOf(a.pref)-PREF_ORDER.indexOf(b.pref))||idx(a)-idx(b));
-    if(state.sort==="name") return arr.sort((a,b)=>a.name.localeCompare(b.name,"ja"));
-    return arr.sort((a,b)=>idx(b)-idx(a)); // new（新しい追加順）
-  }
-  $("#sortSel").addEventListener("change", e=>{ state.sort=e.target.value; render(); });
-
-  function render(){
-    document.querySelectorAll(".pref-item").forEach(b=>b.classList.toggle("active", state.pref===b.dataset.val));
-    $("#allBtn").classList.toggle("active", !state.pref);
-    const list=HOTELS.filter(matches);
-    $("#resultCount").textContent = state.pref ? `${state.pref}：${list.length} 軒` : `${list.length} 軒を表示`;
-    $("#clearBtn").hidden=!(state.pref||state.q);
-    if(viewMode==="map"){
-      $("#grid").hidden=true; $("#empty").hidden=true;
-      if(mapReady) updateMarkers();
-      return;
-    }
-    $("#grid").hidden=false;
-    $("#grid").innerHTML=sortList(list).map(card).join("");
-    $("#empty").hidden=list.length>0;
-  }
-
-  // ---- 地図ビュー ----
-  let viewMode="list", map=null, mapReady=false, markers=[];
-  const pinIcon = () => L.divIcon({className:"", html:'<div class="pin-dot"></div>', iconSize:[15,15], iconAnchor:[8,8], popupAnchor:[0,-8]});
-
-  function initMap(){
-    map = L.map("map",{scrollWheelZoom:true}).setView([37.5,137.5],5);
-    L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{minZoom:5,maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(map);
-    mapReady=true;
-  }
-  function updateMarkers(){
-    markers.forEach(m=>map.removeLayer(m)); markers=[];
-    const list=HOTELS.filter(matches).filter(h=>h.lat&&h.lng);
-    list.forEach(h=>{
-      const m=L.marker([h.lat,h.lng],{icon:pinIcon()}).addTo(map);
-      const img=h.photo?`<img src="${h.photo}" alt="" onerror="this.remove()">`:"";
-      const link=h.url?`<a href="${h.url}" target="_blank" rel="noopener">公式サイト ↗</a>`:"";
-      m.bindPopup(`<div class="map-pop">${img}<h4>${h.name}</h4><div class="mp-pref">📍 ${h.pref}${h.city?" "+h.city:""}</div>${link}</div>`);
-      markers.push(m);
-    });
-    if(markers.length){ map.fitBounds(L.featureGroup(markers).getBounds().pad(0.25),{maxZoom:12}); }
-  }
-  function setView(mode){
-    viewMode=mode;
-    $("#btnList").classList.toggle("active",mode==="list");
-    $("#btnMap").classList.toggle("active",mode==="map");
-    if(mode==="map"){
-      $("#map").hidden=false;
-      if(!mapReady) initMap();
-      render();
-      setTimeout(()=>{ map.invalidateSize(); updateMarkers(); },60);
-    }else{
-      $("#map").hidden=true;
-      render();
-    }
-  }
-  $("#btnList").addEventListener("click",()=>setView("list"));
-  $("#btnMap").addEventListener("click",()=>setView("map"));
-
-  buildSidebar();
-  render();
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button"); if(!t)return; const d=t.dataset;
+  if(d.id)open(d.id);
+  else if("pref" in d){state.pref=d.pref||null;sheet(false);render();scrollTo(0,0)}
+  else if(d.region){closed.has(d.region)?closed.delete(d.region):closed.add(d.region);store.set("closed",[...closed]);areas()}
+  else if(d.view){state.view=d.view;sheet(false);render();scrollTo(0,0)}
+  else if("add" in d){sheet(false);addStart()}
+  else if(d.clear){d.clear==="q"?setQ(""):state.pref=null;render()}
+  else if(t.id==="areaBtn")sheet(!$("#side").classList.contains("sheet"));
+});
+$("#scrim").onclick=()=>sheet(false);
+$$(".q").forEach(i=>i.addEventListener("input",()=>{setQ(i.value);render()}));
+$("#sort").onchange=e=>{state.sort=e.target.value;render()};
+addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$$(".q").find(i=>i.offsetWidth)?.focus()}});
+if(!API)$$("[data-add]").forEach(b=>b.hidden=true);
+$(".bar").style.gridTemplateColumns=`repeat(${API?4:3},1fr)`;
+applyPending();render();route();
+// iPhoneのショートカットなどから ?add=宿のURL で開くと、追加画面に入れておく
+{const u=new URLSearchParams(location.search).get("add");if(u&&API){history.replaceState(null,"",location.pathname);addStart(u)}}
 </script>
 </body>
 </html>
