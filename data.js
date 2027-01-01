@@ -107,4 +107,5 @@ const HOTELS = [
   { id: "sunrise-villa-oarai", name: "サンライズヴィラ大洗", pref: "茨城県", city: "大洗町", price: "", lat: 36.291582, lng: 140.558678, photo: "https://sunrise-villa.jp/assets/img/top/mv_03_pc.jpg?20240617", url: "https://sunrise-villa.jp/", note: "大洗・全3棟オーシャンビュー、各100㎡以上。ガーデンプールと貸切サウナ。" },
   { id: "taishoukaku-humming", name: "大松閣 別邸ハミング", pref: "埼玉県", city: "飯能市", price: "", lat: 35.861416, lng: 139.188666, photo: "https://www.taishoukaku.com/image/humming_img03_20221024.jpg", url: "https://www.taishoukaku.com/humming/", note: "名栗・一棟貸しの離れ。120㎡のデッキに専用の露天風呂とサウナ。" },
   { id: "hanayu-bettei", name: "花湯別邸", pref: "埼玉県", city: "長瀞町", price: "", lat: 36.113032, lng: 139.117789, photo: "https://hanayu-bettei.com/wp-content/uploads/2022/02/DSC0177-1-1024x683.jpg", url: "https://hanayu-bettei.com/", note: "長瀞・荒川沿いの全13室。全室露天風呂付き、オールインクルーシブ。" },
+  { id: "goto-ray", name: "五島リトリート ray", pref: "長崎県", city: "五島市", price: "", lat: 32.642796, lng: 128.849509, photo: "https://goto.by-onko-chishin.com/wp-content/uploads/2025/09/R9A1783.jpg", url: "https://goto.by-onko-chishin.com/", note: "福江島・全26室オーシャンビュー。全室に温泉露天風呂付き。" },
 ];
