@@ -9,7 +9,6 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/bundle.css">
 <style>
@@ -62,15 +61,36 @@
   .hnote{font-size:12.5px;line-height:1.6;color:var(--ink-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
   #map{height:calc(100vh - 130px);min-height:420px;border-radius:var(--radius-16);border:1px solid var(--line);background:#0c0c1e;z-index:0;box-shadow:var(--shadow-card)}
-  .leaflet-tile-pane{filter:invert(1) hue-rotate(200deg) brightness(.85) contrast(.9) saturate(.7)}
-  .dotpin{width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:var(--lavender);border:2px solid #fff;box-shadow:0 0 10px rgba(165,160,247,.9)}
-  .leaflet-tooltip{background:var(--surface-tip);color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--radius-8);box-shadow:var(--shadow-pop);font:600 12px var(--font-sans)}
-  .leaflet-tooltip:before{display:none}
-  .leaflet-bar a{background:#14142a;color:var(--ink);border-color:var(--line)!important}
-  .leaflet-bar a:hover{background:#22223f;color:#fff}
-  .leaflet-bar a.leaflet-disabled{background:#14142a;color:var(--ink-dim)}
-  .leaflet-container .leaflet-control-attribution{background:rgba(6,6,15,.7);color:var(--ink-muted)}
-  .leaflet-control-attribution a{color:var(--ink-soft)!important}
+  .mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;height:calc(100vh - 130px);min-height:440px}
+  .mapbox{position:relative;min-width:0}
+  .mapwrap.short{height:calc(100vh - 176px)}
+  .pin.notag .tag{visibility:hidden}.pin.notag:hover .tag,.pin.on .tag{visibility:visible}
+  #map{height:100%!important;min-height:0;overflow:hidden}
+  .maplist{display:flex;flex-direction:column;min-height:0;padding:14px 8px 8px}
+  .maplist h2{margin:0 8px 8px;font-size:14px;font-weight:600;color:var(--ink-strong)}
+  .mcards{overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+  .mcard{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:0;border-radius:var(--radius-12);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .mcard:hover,.mcard.on{background:var(--surface-selected)}
+  .mcard:focus-visible,.pin:focus-visible{outline:2px solid var(--lavender);outline-offset:2px}
+  .mcard .pic{flex:none;width:84px;aspect-ratio:4/3;border-radius:var(--radius-8)}
+  .mcard .plate{display:none}
+  .mcard b{display:block;font-size:13px;line-height:1.45;font-weight:600;color:var(--ink-strong)}
+  .mcard small{font-size:11.5px;color:var(--ink-muted)}
+  /* ピン：1軒なら写真、重なるところは軒数 */
+  .pin{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;font-family:var(--font-sans);cursor:pointer}
+  .pin .dot{display:grid;place-items:center;box-sizing:border-box;border-radius:50%;border:2.5px solid #fff;color:#fff;font-weight:700;font-variant-numeric:tabular-nums;background:var(--indigo);box-shadow:0 2px 10px rgba(0,0,0,.45);overflow:hidden}
+  .pin .pic{width:100%;height:100%;aspect-ratio:auto}.pin .plate{display:none}
+  .pin .tag{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 7px;border-radius:6px;font-size:11.5px;line-height:1.4;font-weight:600;color:#fff;background:rgba(14,14,32,.88)}
+  .pin.on .dot,.pin:hover .dot{border-color:var(--lavender);box-shadow:0 0 0 4px rgba(165,160,247,.5),0 2px 10px rgba(0,0,0,.45)}
+  .pin.on,.pin:hover{z-index:5}
+  .light .pin .tag{color:#1b1b33;background:rgba(255,255,255,.95);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  #mapmsg{position:absolute;z-index:3;left:12px;right:12px;top:64px;margin:0 auto;width:fit-content;padding:8px 14px;border-radius:var(--radius-12);font-size:13px;color:#fff;background:rgba(14,14,32,.92)}
+  .skin{position:absolute;z-index:3;top:12px;left:12px;background:rgba(14,14,32,.88)}
+  .maplibregl-ctrl-group{background:#14142a!important;border:1px solid var(--line-strong)}
+  .maplibregl-ctrl-group button+button{border-color:var(--line-strong)!important}
+  .maplibregl-ctrl button .maplibregl-ctrl-icon{filter:invert(1)}
+  .maplibregl-ctrl-attrib{font-size:10.5px}
+  .maplibregl-canvas:focus{outline:none}
   .empty{padding:56px 20px;text-align:center;color:var(--ink-muted);font-size:13px}
   .empty b{display:block;margin-bottom:6px;font-size:15px;color:var(--ink-strong)}
 
@@ -137,7 +157,16 @@
     .m-search input{font-size:16px}
     .grid{grid-template-columns:1fr 1fr;gap:10px}
     .hbody{padding:10px 12px 12px}.hname{font-size:13.5px}.hloc{font-size:11.5px}.hnote{display:none}
-    #map{height:calc(100dvh - 236px)}
+    .mapwrap{display:block;position:relative;height:calc(100dvh - 232px);min-height:400px}
+    .mapwrap.short{height:calc(100dvh - 276px);min-height:360px}
+    .mapbox{height:100%}
+    .maplist{position:absolute;z-index:4;left:0;right:0;bottom:10px;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+    .maplist h2{display:none}
+    .mcards{flex-direction:row;gap:8px;overflow:auto hidden;padding:0 12px;scroll-snap-type:x mandatory;scrollbar-width:none}
+    .mcard{flex:none;width:248px;scroll-snap-align:center;background:rgba(18,18,38,.95);border:1px solid var(--line-strong);padding:8px}
+    .mcard.on{background:#2b2956;border-color:var(--lavender)}
+    .mcard b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:92px}
     .bar{position:fixed;z-index:31;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);padding:6px;border-radius:var(--radius-20);border:1px solid var(--line-strong);background:rgba(18,18,38,.9);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--shadow-pop)}
     .bar button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border:0;border-radius:14px;background:none;color:var(--ink-muted);font-size:11px;font-weight:600}
     .bar .ag-ico{width:20px;height:20px}
@@ -176,7 +205,11 @@
     <label class="ag-search m-search"><span class="ag-ico ag-ico-search" aria-hidden="true"></span><input class="q" type="search" placeholder="宿名・場所で検索" aria-label="検索" autocomplete="off"></label>
     <div class="chips" id="chips" hidden></div>
     <div class="grid" id="grid"></div>
-    <div id="map" hidden></div>
+    <div class="mapwrap" id="mapwrap" hidden>
+      <div class="mapbox"><div id="map"></div><p id="mapmsg" role="status" hidden></p>
+        <div class="ag-tabs skin" id="skin" role="tablist" aria-label="地図の色"><button class="ag-tab" role="tab" data-skin="light">明るい地図</button><button class="ag-tab" role="tab" data-skin="dark">暗い地図</button></div></div>
+      <section class="maplist ag-card" aria-label="地図に見えている宿"><h2 id="mapcount" aria-live="polite"></h2><div class="mcards" id="mcards"></div></section>
+    </div>
     <div class="empty" id="empty" hidden><b>条件に合う宿がありません</b>検索の言葉を短くするか、エリアの絞り込みを外してください。</div>
   </main>
 </div>
@@ -192,7 +225,6 @@
 <dialog id="add" aria-label="宿を追加"></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -245,21 +277,113 @@ function render(){
   $("#chips").hidden=!(state.pref||state.q);
   $("#chips").innerHTML=(state.pref?`<button class="fchip" data-clear="pref">${esc(state.pref)}<span class="ag-ico i-x"></span></button>`:"")+(state.q?`<button class="fchip" data-clear="q">「${esc(state.q)}」<span class="ag-ico i-x"></span></button>`:"");
   const isMap=state.view==="map";
-  $("#grid").hidden=isMap; $("#map").hidden=!isMap; $("#empty").hidden=list.length>0; $("#sort").hidden=isMap;
+  $("#grid").hidden=isMap; $("#mapwrap").hidden=!isMap;$("#mapwrap").classList.toggle("short",!!(state.pref||state.q)); $("#empty").hidden=list.length>0; $("#sort").hidden=isMap;
   if(!isMap)$("#grid").innerHTML=list.map(h=>`<button class="hcard" data-id="${esc(h.id)}">${pic(h)}<span class="hbody"><span class="hname">${esc(h.name)}</span><span class="hloc">${esc(loc(h))}</span>${h.note?`<span class="hnote">${esc(h.note)}</span>`:""}</span></button>`).join("");
   else drawMap(list);
   $$(".ag-tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===state.view));
   $$(".bar [data-view]").forEach(b=>b.setAttribute("aria-current",b.dataset.view===state.view));
   if($("#tabs").offsetWidth)agSlidePill($("#tabs"),$(`.ag-tab[data-view="${state.view}"]`),"x");
 }
-function drawMap(list){
-  if(!window.L){$("#map").textContent="地図を読み込めませんでした。";return}
-  if(!map){map=L.map("map").setView([36.5,137.5],5);L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",{minZoom:5,maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(map);
-    // 地理院タイルは韓国を拡大すると何も写らないので、ソウル周辺だけ OpenStreetMap を重ねる
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{minZoom:9,maxZoom:18,bounds:[[36.9,126.2],[38.1,127.9]],attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map)}
-  map.invalidateSize(); markers.forEach(m=>m.remove());
-  markers=list.filter(h=>h.lat&&h.lng).map(h=>L.marker([h.lat,h.lng],{title:h.name,alt:h.name,icon:L.divIcon({className:"",html:'<div class="dotpin"></div>',iconSize:[14,14]})}).bindTooltip(esc(h.name),{direction:"top",offset:[0,-8]}).on("click",()=>open(h.id)).addTo(map));
-  if(markers.length)map.fitBounds(L.featureGroup(markers).getBounds().pad(.15),{maxZoom:12,animate:false});
+/* ---- 地図（MapLibre + OpenFreeMap） ---- */
+let shown=[], lit=null, skin=store.get("skin","light"), fitted="";
+const narrow=()=>innerWidth<=900;
+// 地図の部品は大きいので、地図を初めて開いたときだけ読み込む
+let libWait=null;
+const loadLib=()=>libWait??=new Promise((ok,ng)=>{
+  const base="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl", css=document.createElement("link"), js=document.createElement("script");
+  let left=2; const done=()=>--left||ok(), fail=()=>{libWait=null;js.remove();css.remove();ng()};
+  css.rel="stylesheet";css.href=base+".css";js.src=base+".js";
+  css.onload=js.onload=done;css.onerror=js.onerror=fail;document.head.prepend(css);document.head.append(js);
+});
+const mapMsg=t=>{$("#mapmsg").textContent=t;$("#mapmsg").hidden=!t};
+// 地名を日本語にし、暗い地図では文字と海陸の差をはっきりさせる
+async function styleOf(name){
+  const res=await fetch(`https://tiles.openfreemap.org/styles/${name==="light"?"liberty":"dark"}`);if(!res.ok)throw new Error(res.status);
+  const st=await res.json();
+  const ja=["coalesce",["get","name:ja"],["get","name"]], set=(l,k,v)=>{(l.paint??={})[k]=v};
+  st.layers=st.layers.filter(l=>!/poi|housenumber|building-3d|aeroway/.test(l.id));
+  for(const l of st.layers){
+    if(l.type==="symbol"&&l.layout?.["text-field"]&&!/shield|ref/.test(l.id)){l.layout["text-field"]=ja;l.layout["text-font"]=["Noto Sans Regular"]}
+    if(name==="light")continue;
+    const src=l["source-layer"]||"";
+    if(l.type==="background")set(l,"background-color","#1d1d38");
+    else if(src==="water"&&l.type==="fill")set(l,"fill-color","#0b2340");
+    else if(src==="waterway"&&l.type==="line")set(l,"line-color","#16375e");
+    else if((src==="landcover"||src==="landuse"||src==="park")&&l.type==="fill"){set(l,"fill-color",/wood|forest|park/.test(l.id)?"#1d2f3c":"#22223f");set(l,"fill-opacity",.6)}
+    else if(src==="building")set(l,l.type==="fill"?"fill-color":"line-color","#2a2a4a");
+    else if(src==="transportation"&&l.type==="line")set(l,"line-color",/motorway|trunk|major|primary/.test(l.id)?"#4d4c80":/rail/.test(l.id)?"#3a3963":"#2f2e54");
+    else if(src==="boundary"&&l.type==="line"){set(l,"line-color","#7f7cc0");set(l,"line-opacity",.7)}
+    if(l.type==="symbol"){set(l,"text-color",/water/.test(src)?"#7fb0e0":/place/.test(src)?"#f4f4ff":"#c9cbee");set(l,"text-halo-color","#0e0e20");set(l,"text-halo-width",1.4)}
+  }
+  return st;
+}
+async function setSkin(name){
+  skin=name;store.set("skin",name);$("#map").classList.toggle("light",name==="light");
+  $$("#skin .ag-tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.skin===name));agSlidePill($("#skin"),$(`[data-skin="${name}"]`),"x");
+  try{const st=await styleOf(name);if(skin===name){map.setStyle(st);mapMsg("")}}
+  catch{if(skin===name)mapMsg("地図の絵を読み込めませんでした。宿の位置と一覧は使えます。")}
+}
+async function drawMap(list){
+  shown=list.filter(h=>h.lat&&h.lng);
+  if(!window.maplibregl){
+    mapMsg("地図を読み込んでいます…");
+    try{await loadLib()}catch{mapMsg("地図を読み込めませんでした。電波のよい場所で、もう一度「地図」を押してください。");return}
+    mapMsg(""); if(state.view!=="map")return;
+  }
+  if(!map){
+    map=new maplibregl.Map({container:"map",center:[137.5,36.5],zoom:4.5,minZoom:3.5,maxZoom:17,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
+    map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true}}),"top-right");
+    map.once("load",()=>{const a=$("#map .maplibregl-ctrl-attrib");a?.classList.remove("maplibregl-compact-show");a?.removeAttribute("open")});
+    map.on("moveend",pins); setSkin(skin);
+    $("#skin").onclick=e=>{const b=e.target.closest("[data-skin]");if(b)setSkin(b.dataset.skin)};
+    $("#mcards").addEventListener("click",e=>{const c=e.target.closest(".mcard");if(c)open(c.dataset.hid)});
+    $("#mcards").addEventListener("pointerover",e=>{const c=e.target.closest(".mcard");if(c&&!narrow())light(c.dataset.hid)});
+  }
+  map.resize();
+  const k=(state.pref||"")+"|"+state.q; if(k!==fitted&&shown.length){fitted=k;const jp=shown.filter(h=>h.pref!=="ソウル");fit(!state.pref&&!state.q&&jp.length?jp:shown)} else pins();
+}
+function fit(hs,o={}){const b=new maplibregl.LngLatBounds();hs.forEach(h=>b.extend([h.lng,h.lat]));map.fitBounds(b,{padding:narrow()?{top:70,bottom:140,left:60,right:70}:{top:70,bottom:70,left:80,right:80},maxZoom:14,animate:false,...o})}
+const top1=(hs,f)=>{const c={};hs.forEach(h=>{const v=f(h);c[v]=(c[v]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
+// ひとつの県が大半なら県名、ばらけるなら地方名を2つまで
+const regionOf=p=>(REGIONS.find(([,v])=>v.includes(p))||[p])[0];
+function areaName(hs,by){if(by.length===1)return by[0][0];if(by[0][1]/hs.length>=.6)return by[0][0]+"ほか";
+  const pr=top1(hs,h=>h.pref);if(pr.length<3)return pr.map(x=>x[0]).join("・");
+  const rg=top1(hs,h=>regionOf(h.pref));const two=rg.slice(0,2).map(x=>x[0]),k=two.join("").includes("・")?1:2;return two.slice(0,k).join("・")+(rg.length>k?"ほか":"")}
+// 近くに重なる宿をまとめ、軒数と地名を出す。拡大するとほどけて写真になる
+function pins(){
+  markers.forEach(m=>m.remove()); markers=[];
+  const z=map.getZoom(), R=narrow()?50:58, groups=[], view=map.getBounds();
+  for(const h of shown){const p=map.project([h.lng,h.lat]);let g=groups.find(g=>Math.hypot(g.x-p.x,g.y-p.y)<R);if(!g)groups.push(g={x:p.x,y:p.y,hs:[]});g.hs.push(h);g.x+=(p.x-g.x)/g.hs.length;g.y+=(p.y-g.y)/g.hs.length}
+  for(let again=true;again;){again=false;
+    for(let i=0;i<groups.length&&!again;i++)for(let j=i+1;j<groups.length;j++){const a=groups[i],b=groups[j];
+      if(Math.hypot(a.x-b.x,a.y-b.y)<R){const n=a.hs.length+b.hs.length;a.x=(a.x*a.hs.length+b.x*b.hs.length)/n;a.y=(a.y*a.hs.length+b.y*b.hs.length)/n;a.hs.push(...b.hs);groups.splice(j,1);again=true;break}}}
+  for(const g of groups){
+    if(g.x<-80||g.y<-80||g.x>map.getContainer().clientWidth+80||g.y>map.getContainer().clientHeight+80)continue; // 画面の外は描かない
+    const n=g.hs.length,h=g.hs[0],el=document.createElement("button");el.className="pin";el.type="button";
+    if(n===1){el.dataset.h=h.id;el.setAttribute("aria-label",h.name);el.innerHTML=`<span class="dot" style="width:46px;height:46px">${pic(h)}</span><span class="tag">${esc(h.name)}</span>`}
+    else{const s=Math.min(66,36+Math.sqrt(n)*5),by=top1(g.hs,z<8?(x=>x.pref):(x=>x.city||x.pref)),name=areaName(g.hs,by);
+      el.dataset.hs=g.hs.map(x=>x.id).join(" ");el.setAttribute("aria-label",`${name} ${n}軒`);el.innerHTML=`<span class="dot" style="width:${s}px;height:${s}px;font-size:${n>9?17:15}px">${n}</span><span class="tag">${esc(name)}</span>`}
+    el.onclick=e=>{e.stopPropagation();if(n===1)narrow()?light(h.id,true):open(h.id);
+      else{const same=g.hs.every(x=>Math.hypot(x.lat-h.lat,x.lng-h.lng)<.0004);same?light(h.id,true):fit(g.hs,{animate:!matchMedia("(prefers-reduced-motion: reduce)").matches,duration:600,maxZoom:16})}};
+    el.onpointerenter=()=>{if(n===1&&!narrow())light(h.id,true)};
+    const at=n===1?[h.lng,h.lat]:map.unproject([g.x,g.y]);
+    markers.push(new maplibregl.Marker({element:el,anchor:"top",offset:[0,n===1?-23:-Math.min(66,36+Math.sqrt(n)*5)/2]}).setLngLat(at).addTo(map));
+    el.setAttribute("aria-label",n===1?h.name:`${el.textContent.replace(/^\d+/,"")} ${n}軒`); // MapLibre が上書きするので最後に付ける
+  }
+  const els=$$("#map .pin").sort((a,b)=>(b.dataset.hs||"").length-(a.dataset.hs||"").length), box=els.map(e=>e.querySelector(".dot").getBoundingClientRect()), tags=[];
+  const hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+  els.forEach((e,i)=>{const t=e.querySelector(".tag").getBoundingClientRect();if(box.some((b,j)=>j!==i&&hit(t,b))||tags.some(b=>hit(t,b)))e.classList.add("notag");else tags.push(t)});
+  const c=map.getCenter(), inn=shown.filter(h=>view.contains([h.lng,h.lat])).sort((a,b)=>Math.hypot(a.lat-c.lat,a.lng-c.lng)-Math.hypot(b.lat-c.lat,b.lng-c.lng));
+  $("#mapcount").textContent=inn.length?`この範囲に${inn.length}軒`:"この範囲に宿はありません";
+  $("#mcards").innerHTML=inn.map(h=>`<button class="mcard" data-hid="${esc(h.id)}">${pic(h)}<span><b>${esc(h.name)}</b><small>${esc(loc(h))}</small></span></button>`).join("");
+  $("#mcards").scrollTo(0,0); light(lit);
+}
+// 一覧とピンを結びつけて光らせる
+function light(id,scroll){
+  lit=id; $$(".pin").forEach(p=>p.classList.toggle("on",!!id&&(p.dataset.h===id||(p.dataset.hs||"").split(" ").includes(id))));
+  $$(".mcard").forEach(c=>{const on=c.dataset.hid===id;c.classList.toggle("on",on);if(on&&scroll)c.scrollIntoView({block:"nearest",inline:"center"})});
 }
 
 /* ---- 詳細：URLに #宿ID を付け、iPhoneの「戻る」で閉じられるようにする ---- */
