@@ -24,8 +24,8 @@ export default {
       switch (new URL(req.url).pathname) {
         case "/read": return reply(await readSite(body.url));
         case "/note": return reply(await draftNote(env, body));
-        case "/add": return reply(await add(env, body.hotel, body.before));
-        case "/update": return reply(await update(env, body.hotel));
+        case "/add": return reply(await add(env, await place(body.hotel, body.address), body.before));
+        case "/update": return reply(await update(env, await place(body.hotel, body.address)));
         case "/delete": return reply(await remove(env, body.id));
         default: throw new Bad("使い方が違います。", 404);
       }
@@ -53,12 +53,12 @@ function webUrl(s, label = "URL") {
   return u;
 }
 
-async function getHtml(url) {
+async function getHtml(url, max = MAX_HTML) {
   const r = await fetch(url, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(10_000) });
   if (!r.ok) throw new Bad(`サイトを開けませんでした（${r.status}）。`, 502);
   if (!/html/i.test(r.headers.get("content-type") || "html")) throw new Bad("このURLはWebページではないようです。");
   const chunks = []; let size = 0;
-  for (const reader = r.body.getReader(); size < MAX_HTML;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); size += value.length; if (size >= MAX_HTML) reader.cancel().catch(() => {}); }
+  for (const reader = r.body.getReader(); size < max;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); size += value.length; if (size >= max) reader.cancel().catch(() => {}); }
   const buf = new Uint8Array(size); let at = 0; for (const c of chunks) { buf.set(c, at); at += c.length; }
   const head = (r.headers.get("content-type") || "") + new TextDecoder("latin1").decode(buf.subarray(0, 2048));
   let dec; try { dec = new TextDecoder(/charset=["']?([\w-]+)/i.exec(head)?.[1] || "utf-8"); } catch { dec = new TextDecoder(); }
@@ -86,10 +86,47 @@ export function findAddresses(html) {
   });
 }
 
-function mapPoint(html) {
-  const ok = (lat, lng) => lat > 24 && lat < 46 && lng > 122 && lng < 146 ? { lat: +(+lat).toFixed(6), lng: +(+lng).toFixed(6) } : null;
-  const embed = /!2d(1[2-4]\d\.\d{3,})!3d(\d\d\.\d{3,})/.exec(html); if (embed) return ok(embed[2], embed[1]);
-  const at = /google\.[a-z.]+\/maps[^"'\s]*?[@=](\d\d\.\d{3,}),(?:%20)?(1[2-4]\d\.\d{3,})/.exec(html); return at ? ok(at[1], at[2]) : null;
+const inJapan = (lat, lng) => lat > 24 && lat < 46 && lng > 122 && lng < 146 ? { lat: +(+lat).toFixed(6), lng: +(+lng).toFixed(6) } : null;
+const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 111 * Math.cos(a.lat * Math.PI / 180));
+
+// 埋め込み地図の座標は「表示の中心」なので、広域の地図（縮尺の値が大きいもの）は宿の位置とみなさない
+export function mapPoint(html) {
+  for (const m of html.matchAll(/!1d([\d.]+)!2d(1[2-4]\d\.\d{3,})!3d(\d\d\.\d{3,})/g)) if (+m[1] < 15000) { const p = inJapan(m[3], m[2]); if (p) return p; }
+  return null;
+}
+
+// Googleマップへのリンク。短縮URLは転送先に店や宿のピンそのものの座標が入っている
+export function mapLinks(html) {
+  const out = new Set();
+  for (const m of html.replace(/&amp;/g, "&").matchAll(/https?:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(?:www\.|maps\.)?google\.(?:com|co\.jp)\/maps\/place\/)[^"'\s<>\\]+/g)) out.add(m[0]);
+  return [...out];
+}
+const MAP_HOST = /^(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|co\.jp))$/;
+async function pinOf(link) {
+  let u = link;
+  for (let i = 0; i < 4; i++) {
+    let text = u; try { text = decodeURIComponent(u); } catch {}
+    const pin = /!3d(-?[\d.]+)!4d(-?[\d.]+)/.exec(text), p = pin && inJapan(pin[1], pin[2]);
+    if (p) return { ...p, title: (/\/place\/([^/@]+)/.exec(text)?.[1] || "").replace(/\+/g, " ") };
+    try {
+      const r = await fetch(u, { redirect: "manual", headers: UA, signal: AbortSignal.timeout(4000) }), next = r.headers.get("location");
+      r.body?.cancel().catch(() => {});
+      if (!next) return null; const n = new URL(next, u); if (!MAP_HOST.test(n.host)) return null; u = n.href;
+    } catch { return null; }
+  }
+  return null;
+}
+// 2文字ずつの重なりで、宿名と地図の店名が似ているかを見る
+export function alike(a, b) {
+  const grams = s => { const t = s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); return new Set([...t].slice(1).map((c, i) => [...t][i] + c)); };
+  const x = grams(a), y = grams(b); if (!x.size || !y.size) return 0;
+  return [...x].filter(g => y.has(g)).length / Math.min(x.size, y.size);
+}
+// 駐車場や系列の宿へのリンクもあるので、宿名が似ているものを選び、なければ住所のすぐ近くのものだけ使う
+export function choosePin(pins, name, byAddress) {
+  const c = pins.filter(Boolean).map(p => ({ ...p, like: alike(name, p.title), far: byAddress ? km(p, byAddress) : null })).filter(p => p.far === null || p.far < 15);
+  const named = c.filter(p => p.like >= 0.5).sort((a, b) => (a.far ?? 0) - (b.far ?? 0) || b.like - a.like)[0];
+  return named || c.filter(p => p.far !== null && p.far < 1).sort((a, b) => a.far - b.far)[0] || null;
 }
 
 const NOT_PHOTO = /logo|icon|favicon|sprite|banner|bnr|btn|button|arrow|blank|spacer|loading|placeholder|qr|sns|facebook|instagram|twitter|youtube|line[_-]|\.svg|\.gif|1x1|pixel|noimage|\/emoji\//i;
@@ -126,11 +163,33 @@ function findName(html, ld) {
   return (parts.sort((a, b) => a.length - b.length).find(s => s.length >= 2) || "").slice(0, 60);
 }
 
+// 住所 → 位置。国土地理院（番地まで）が遅いか止まっているときは、HeartRails（町の中心まで）を使う
+const getJson = (u, ms) => fetch(u, { headers: { "user-agent": UA["user-agent"] }, signal: AbortSignal.timeout(ms) }).then(r => r.json());
+async function geoGsi(q) {
+  const c = (await getJson("https://msearch.gsi.go.jp/address-search/AddressSearch?q=" + encodeURIComponent(q), 3500))?.[0]?.geometry?.coordinates;
+  return c ? inJapan(c[1], c[0]) : null;
+}
+export function townOf(q) {
+  const pref = PREFS.find(p => q.startsWith(p)); if (!pref) return null;
+  const m = /^(?:[^\s\d]{1,6}?郡)?([^\s\d]{1,8}?[市区町村](?:[^\s\d市町村]{1,4}区)?)(.*)$/.exec(q.slice(pref.length).trim()); if (!m) return null;
+  return { pref, city: m[1], town: m[2].trim().replace(/^大字/, "").split(/[\d\s]|字/)[0].slice(0, 20) };
+}
+async function geoTown(q) {
+  const t = townOf(q); if (!t) return null;
+  for (const key of t.town ? [t.city + t.town, t.city] : [t.city]) {
+    const all = (await getJson("https://geoapi.heartrails.com/api/json?method=suggest&matching=like&keyword=" + encodeURIComponent(key), 4000))?.response?.location;
+    const hit = (Array.isArray(all) ? all : []).filter(l => l.prefecture === t.pref && l.city.endsWith(t.city));
+    if (!hit.length) continue;
+    const mid = k => hit.map(l => +l[k]).sort((a, b) => a - b)[hit.length >> 1], p = inJapan(mid("y"), mid("x"));
+    if (p) return { ...p, rough: true };
+  }
+  return null;
+}
 async function geocode(q) {
-  try {
-    const j = await (await fetch("https://msearch.gsi.go.jp/address-search/AddressSearch?q=" + encodeURIComponent(q), { signal: AbortSignal.timeout(6000) })).json();
-    const c = j?.[0]?.geometry?.coordinates; return c ? { lat: +c[1].toFixed(6), lng: +c[0].toFixed(6) } : null;
-  } catch { return null; }
+  const main = geoGsi(q).catch(() => null);
+  const early = await Promise.race([main, new Promise(r => setTimeout(r, 1200, null))]); if (early) return early;
+  const spare = geoTown(q).catch(() => null);
+  return (await Promise.any([main, spare].map(p => p.then(v => v || Promise.reject()))).catch(() => null));
 }
 
 export async function readSite(input) {
@@ -140,25 +199,47 @@ export async function readSite(input) {
   let places = [], point = null;
   for (const o of ld) {
     const a = o.address; if (a && typeof a === "object" && PREFS.includes(a.addressRegion)) places.push({ pref: a.addressRegion, city: String(a.addressLocality || "").slice(0, 30), rest: half(String(a.streetAddress || "")), score: 3 });
-    if (o.latitude && o.longitude && !point) point = mapPoint(`google.com/maps@${o.latitude},${o.longitude}`);
+    if (o.latitude && o.longitude && !point) point = inJapan(o.latitude, o.longitude);
   }
-  places.push(...findAddresses(html)); point ||= mapPoint(html);
-  // 番地まで分からなければ、アクセスや概要のページも1〜2枚だけ見る
-  if (!places.some(p => p.score >= 2)) {
-    const links = [...html.matchAll(/<a\b[^>]*>[\s\S]{0,200}?<\/a>/gi)].map(m => m[0]).filter(t => /access|アクセス|交通|概要|about|info|company/i.test(t)).map(t => { try { const u = new URL(attr(t, "href"), base); u.hash = ""; return u; } catch { return null; } }).filter(u => u && u.host === new URL(base).host && u.href !== base);
+  places.push(...findAddresses(html)); point ||= mapPoint(html); const mapUrls = mapLinks(html);
+  // 番地か地図のリンクが見つからなければ、アクセスや概要のページも1〜2枚だけ見る
+  if (!places.some(p => p.score >= 2) || (!mapUrls.length && !point)) {
+    const links = [...html.matchAll(/<a\b[^>]*>[\s\S]{0,200}?<\/a>/gi)].map(m => m[0]).filter(t => /access|アクセス|交通|概要|about|info|company/i.test(t) && !/privacy|personal|policy|recruit|プライバシー|個人情報|採用/i.test(t)).map(t => { try { const u = new URL(attr(t, "href"), base); u.hash = ""; return u; } catch { return null; } }).filter(u => u && u.host === new URL(base).host && u.href !== base);
     const pages = await Promise.all([...new Set(links.map(String))].sort((a, b) => /access/i.test(b) - /access/i.test(a)).slice(0, 2).map(u => getHtml(u).catch(() => null)));
-    for (const p of pages) if (p) { places.push(...findAddresses(p.html)); point ||= mapPoint(p.html); }
+    for (const p of pages) if (p) { places.push(...findAddresses(p.html)); point ||= mapPoint(p.html); mapUrls.push(...mapLinks(p.html)); }
   }
-  const uniq = [...new Map(places.sort((a, b) => b.score - a.score).map(p => [p.pref + p.city + p.rest, p])).values()];
-  const best = uniq[0];
-  const note = [], byAddress = best ? await geocode(best.pref + best.city + best.rest) : null;
-  // ページ内の地図が別の場所（系列の宿や駅など）を指していることがあるので、住所と大きく違えば住所を優先する
-  if (point && byAddress && Math.hypot((point.lat - byAddress.lat) * 111, (point.lng - byAddress.lng) * 91) > 15) { point = null; note.push("ページ内の地図と住所が離れていたため、住所の位置を使いました。"); }
+  // ページの題名や説明に出てくる市町村の住所を優先する（運営会社の住所を選ばないため）
+  const name = findName(html, ld), text = pageText(html), about = name + text.slice(0, 600);
+  for (const p of places) if (about.includes(p.city.replace(/^.+?郡/, "").replace(/[市区町村]$/, ""))) p.score += 0.5;
+  const uniq = [...new Map(places.sort((a, b) => a.score - b.score).map(p => [p.pref + p.city + p.rest, p])).values()].sort((a, b) => b.score - a.score);
+  const full = p => p.pref + p.city + p.rest, pins = await Promise.all([...new Set(mapUrls)].slice(0, 4).map(pinOf));
+  let best = uniq[0], byAddress = best ? await geocode(full(best)) : null;
+  // 住所が複数あって、宿のピンや地図が別の住所のそばを指していれば、そちらを宿の住所とみなす
+  const hint = pins.find(p => p && alike(name, p.title) >= 0.5) || point;
+  const rivals = uniq.filter(p => p.score >= 2 && p.pref + p.city !== best.pref + best.city).slice(0, 3);
+  if (hint && rivals.length && !(byAddress && km(hint, byAddress) < 15)) {
+    const at = await Promise.all(rivals.map(p => geocode(full(p)))), i = at.findIndex(p => p && km(hint, p) < 15);
+    if (i >= 0) { best = rivals[i]; byAddress = at[i]; }
+  }
+  const note = [];
+  // 確かな順に、宿のピン → ページ内の地図 → 住所。ページ内の地図は別の場所（系列の宿や駅）のことがあるので、住所と大きく違えば使わない
+  const pin = choosePin(pins, name, byAddress);
+  if (pin) point = { lat: pin.lat, lng: pin.lng };
+  else if (point && byAddress && km(point, byAddress) > 15) { point = null; note.push("ページ内の地図と住所が離れていたため、住所の位置を使いました。"); }
   const exact = !!point; point ||= byAddress;
+  if (!point && best) note.push("地図の位置をまだ調べられていません。登録するときにもう一度調べます。");
   if (!best) note.push("住所が見つかりませんでした。都道府県と市町村を入れてください。");
   else if (new Set(uniq.filter(p => p.score >= 2).map(p => p.pref + p.city)).size > 1) note.push("住所が複数ありました。運営会社の住所でないか確かめてください。");
-  else if (!exact && !best.rest) note.push("番地が分からないため、ピンの位置はおおよそです。");
-  return { name: findName(html, ld), pref: best?.pref || "", city: (best?.city || "").replace(/^.+?郡/, ""), address: best ? best.pref + best.city + best.rest : "", lat: point?.lat || 0, lng: point?.lng || 0, photos: findPhotos(html, base, ld), url: url.href, warnings: note, text: pageText(html) };
+  else if (point && !exact && (!best.rest || point.rough)) note.push("ピンの位置はおおよそです（町の中心）。");
+  return { name, pref: best?.pref || "", city: (best?.city || "").replace(/^.+?郡/, ""), address: best ? best.pref + best.city + best.rest : "", lat: point?.lat || 0, lng: point?.lng || 0, photos: findPhotos(html, base, ld), url: url.href, warnings: note, text };
+}
+
+// 位置が空のまま保存しようとしたら、住所（なければ市町村）から調べて補う。調べられなくても保存は止めない
+async function place(h, address) {
+  if (!h || typeof h !== "object" || (Number(h.lat) && Number(h.lng)) || !PREFS.includes(h.pref)) return h;
+  const area = h.pref + String(h.city || "").slice(0, 30), full = half(String(address || "")).slice(0, 120);
+  const p = (full.startsWith(h.pref) && await geocode(full)) || (h.city && await geocode(area));
+  return p ? { ...h, ...p } : h;
 }
 
 /* ---------- 一言メモの下書き（Workers AI） ---------- */

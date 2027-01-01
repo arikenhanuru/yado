@@ -357,9 +357,9 @@ function form(h,read){
   const send=async(label,path,body,done)=>{msg("","");busy(true,label);try{done(await call(path,body));box.close();render()}catch(x){if(x.status===401){const keep=values();return ask(()=>form({...h,...keep},read),"エラー："+x.message)}busy(false);msg("is-bad","エラー："+x.message)}};
   const values=()=>({name:$("#an").value.trim(),pref:$("#ap").value,city:$("#ac").value.trim(),note:$("#ao").value.trim(),photo});
   f.onsubmit=e=>{e.preventDefault();
-    // 都道府県を直したときは、読み取った位置が別の場所なので使わない
-    const moved=h.pref&&$("#ap").value!==h.pref, hotel={...(isNew?{}:{id:h.id}),price:h.price||"",lat:moved?0:h.lat||0,lng:moved?0:h.lng||0,url:h.url||"",...values()};
-    send(isNew?"登録中":"保存中",isNew?"/add":"/update",{hotel},r=>{remember({type:isNew?"add":"update",hotel:r.hotel});if(isNew){state.pref=null;setQ("");state.sort=$("#sort").value="new";state.view="list";scrollTo(0,0)}toast(isNew?"完了：追加しました。ほかの端末には数分で反映されます":"完了：保存しました")})};
+    // 都道府県や市町村を直したときは、前の位置が別の場所なので使わない（サーバーが調べ直す）
+    const moved=(h.pref&&$("#ap").value!==h.pref)||(h.city&&$("#ac").value.trim()!==h.city), hotel={...(isNew?{}:{id:h.id}),price:h.price||"",lat:moved?0:h.lat||0,lng:moved?0:h.lng||0,url:h.url||"",...values()};
+    send(isNew?"登録中":"保存中",isNew?"/add":"/update",{hotel,address:read?.address},r=>{remember({type:isNew?"add":"update",hotel:r.hotel});if(isNew){state.pref=null;setQ("");state.sort=$("#sort").value="new";state.view="list";scrollTo(0,0)}toast((isNew?"完了：追加しました。ほかの端末には数分で反映されます":"完了：保存しました")+(r.hotel.lat?"":"（地図の位置は未設定です）"))})};
   // 一言メモの下書き。待っているあいだに自分で書き始めたら、上書きしない
   const memo=$("#ao"), db=f.querySelector("[data-draft]"); let typed=false; memo.addEventListener("input",()=>typed=true);
   const label=()=>db.textContent=memo.value.trim()?"下書きを作り直す":"下書きを作る";
