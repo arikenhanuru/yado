@@ -73,7 +73,6 @@ PC と iPhone の両方で見る。
 - 座標がおおよその宿が多い。地図や公式情報から取ったのは次の17軒で、残りは地名からの見当:
   `hoshinoya-fuji` `okuyugawara-yui` `itsukiri` `bettei-shiki` `izu-ishinoie` `soneka` `sansyuyu` `fuyonoyado` `tsumugi` `miyako21` `anorino` `others-iseshima` `aconcagua-minamiaso` `shoen-hanare` `bros-resort-kyonan` `suiko-atagawa` `andriver-katsuura`
 - 料金は全宿で空欄。項目を続けるか、別の形にするかは未定
-- Kakoi の4邸（`kakoi-*`）は写真なし
 - 写真は直リンクなので、宿側の変更で表示されなくなることがある
 - 開業時期のメモが古くなる（`shijima-atami` `hakone-g` `hono-aso` など）
 - `muishizen-atami` と `hotel-norm-ao` は配列の途中にあり、追加順と少しずれている
