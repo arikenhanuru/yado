@@ -2,7 +2,11 @@
 // 秘密の値は Cloudflare 側に置く: PASSPHRASE（合言葉）、GITHUB_TOKEN（このリポジトリの Contents 書き込みだけ）
 // 公開してよい設定は wrangler.toml の [vars]: REPO, BRANCH, ORIGINS
 
-export const PREFS = "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
+const JAPAN = "北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
+// 海外はソウルだけ。住所検索（国土地理院など）は日本しか引けないので、区の中心の位置を持っておく
+const SEOUL = "ソウル";
+export const PREFS = [...JAPAN, SEOUL];
+const GU = `강남 江南 Gangnam 37.518 127.047|서초 瑞草 Seocho 37.483 127.032|송파 松坡 Songpa 37.514 127.106|강동 江東 Gangdong 37.530 127.124|용산 龍山 Yongsan 37.532 126.990|중 中 Jung 37.564 126.998|종로 鍾路 Jongno 37.581 126.983|성동 城東 Seongdong 37.563 127.037|광진 広津 Gwangjin 37.536 127.088|동대문 東大門 Dongdaemun 37.574 127.040|중랑 中浪 Jungnang 37.606 127.093|성북 城北 Seongbuk 37.590 127.016|강북 江北 Gangbuk 37.639 127.025|도봉 道峰 Dobong 37.669 127.047|노원 蘆原 Nowon 37.654 127.057|은평 恩平 Eunpyeong 37.602 126.929|서대문 西大門 Seodaemun 37.579 126.937|마포 麻浦 Mapo 37.567 126.902|양천 陽川 Yangcheon 37.517 126.866|강서 江西 Gangseo 37.561 126.823|구로 九老 Guro 37.495 126.888|금천 衿川 Geumcheon 37.456 126.895|영등포 永登浦 Yeongdeungpo 37.526 126.896|동작 銅雀 Dongjak 37.504 126.940|관악 冠岳 Gwanak 37.478 126.952`.split("|").map(g => { const [ko, ja, en, lat, lng] = g.split(" "); return { ko: ko + "구", ja: ja + "区", en, lat: +lat, lng: +lng }; });
 const MAX_HTML = 800_000;
 const UA = { "user-agent": "Mozilla/5.0 (compatible; yado-collection/1.0)", "accept-language": "ja,en;q=0.5", accept: "text/html,*/*;q=0.8" };
 
@@ -77,15 +81,28 @@ function jsonLd(html) {
   return out;
 }
 
-const PLACE = new RegExp(`(${PREFS.join("|")})\\s*((?:[^\\s<>、。,（(0-9]{1,6}?郡)?[^\\s<>、。,（(0-9]{1,8}?[市区町村])([^<>、。「」|｜（(]{0,40})`, "g");
+const PLACE = new RegExp(`(${JAPAN.join("|")})\\s*((?:[^\\s<>、。,（(0-9]{1,6}?郡)?[^\\s<>、。,（(0-9]{1,8}?[市区町村])([^<>、。「」|｜（(]{0,40})`, "g");
+const plainText = html => half(decode(html.replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, "\n").replace(/[ \t]*\n\s*/g, "\u0001"))).replace(/\u0001+/g, " ");
 export function findAddresses(html) {
-  const text = half(decode(html.replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, "\n").replace(/[ \t]*\n\s*/g, "\u0001"))).replace(/\u0001+/g, " ");
-  return [...text.matchAll(PLACE)].map(m => {
+  return [...plainText(html).matchAll(PLACE)].map(m => {
     const rest = /^[^\s]{0,30}?[\d]+(?:[-の]\d+|番地?の?\d*|号|丁目\d*)*/.exec(m[3].trim())?.[0] || "";
     return { pref: m[1], city: m[2], rest, score: rest ? 2 : 0 };
   });
 }
 
+// ソウルの住所は韓国語・英語・日本語のどれでも書かれるので、区の名前で見つけて日本語の区名にそろえる
+const guOf = s => GU.find(g => [g.ko, g.ja].includes(s) || g.en.toLowerCase() === String(s).toLowerCase());
+const SEOUL_PLACE = [
+  new RegExp(`서울(?:특별시|시)?\\s*(${GU.map(g => g.ko).join("|")})\\s*([가-힣0-9]+(?:로|길)\\s*\\d+(?:-\\d+)?)?`, "g"),
+  new RegExp(`ソウル(?:特別市|市)?\\s*(${GU.map(g => g.ja).join("|")})()`, "g"),
+  new RegExp(`\\b(${GU.map(g => g.en).join("|")})-gu\\b()(?=[\\s,0-9]{0,12}Seoul)`, "gi"),
+];
+export function findSeoul(html) {
+  const text = plainText(html);
+  return SEOUL_PLACE.flatMap(re => [...text.matchAll(re)]).map(m => ({ pref: SEOUL, city: guOf(m[1]).ja, rest: m[2] || "", score: m[2] ? 2 : 1 }));
+}
+
+// 名前は inJapan だが、この範囲にはソウルも入る
 const inJapan = (lat, lng) => lat > 24 && lat < 46 && lng > 122 && lng < 146 ? { lat: +(+lat).toFixed(6), lng: +(+lng).toFixed(6) } : null;
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 111 * Math.cos(a.lat * Math.PI / 180));
 
@@ -98,10 +115,10 @@ export function mapPoint(html) {
 // Googleマップへのリンク。短縮URLは転送先に店や宿のピンそのものの座標が入っている
 export function mapLinks(html) {
   const out = new Set();
-  for (const m of html.replace(/&amp;/g, "&").matchAll(/https?:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(?:www\.|maps\.)?google\.(?:com|co\.jp)\/maps\/place\/)[^"'\s<>\\]+/g)) out.add(m[0]);
+  for (const m of html.replace(/&amp;/g, "&").matchAll(/https?:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(?:www\.|maps\.)?google\.(?:com|co\.jp|co\.kr)\/maps\/place\/)[^"'\s<>\\]+/g)) out.add(m[0]);
   return [...out];
 }
-const MAP_HOST = /^(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|co\.jp))$/;
+const MAP_HOST = /^(maps\.app\.goo\.gl|goo\.gl|(www\.|maps\.)?google\.(com|co\.jp|co\.kr))$/;
 async function pinOf(link) {
   let u = link;
   for (let i = 0; i < 4; i++) {
@@ -170,7 +187,7 @@ async function geoGsi(q) {
   return c ? inJapan(c[1], c[0]) : null;
 }
 export function townOf(q) {
-  const pref = PREFS.find(p => q.startsWith(p)); if (!pref) return null;
+  const pref = JAPAN.find(p => q.startsWith(p)); if (!pref) return null;
   const m = /^(?:[^\s\d]{1,6}?郡)?([^\s\d]{1,8}?[市区町村](?:[^\s\d市町村]{1,4}区)?)(.*)$/.exec(q.slice(pref.length).trim()); if (!m) return null;
   return { pref, city: m[1], town: m[2].trim().replace(/^大字/, "").split(/[\d\s]|字/)[0].slice(0, 20) };
 }
@@ -186,6 +203,7 @@ async function geoTown(q) {
   return null;
 }
 async function geocode(q) {
+  if (q.startsWith(SEOUL)) { const g = GU.find(g => q.slice(SEOUL.length).trim().startsWith(g.ja)); return g ? { lat: g.lat, lng: g.lng, rough: true } : null; }
   const main = geoGsi(q).catch(() => null);
   const early = await Promise.race([main, new Promise(r => setTimeout(r, 1200, null))]); if (early) return early;
   const spare = geoTown(q).catch(() => null);
@@ -196,7 +214,7 @@ export async function readSite(input) {
   const url = webUrl(input); url.hash = "";
   let first; try { first = await getHtml(url); } catch (e) { if (e instanceof Bad) throw e; throw new Bad("サイトにつながりませんでした。URLを確かめてください。", 502); }
   const { html, base } = first, ld = jsonLd(html);
-  let places = [], point = null;
+  let places = [], point = null, seen = html + ld.map(o => o.address && typeof o.address === "object" ? ` ${Object.values(o.address).join(" ")} ` : "").join("");
   for (const o of ld) {
     const a = o.address; if (a && typeof a === "object" && PREFS.includes(a.addressRegion)) places.push({ pref: a.addressRegion, city: String(a.addressLocality || "").slice(0, 30), rest: half(String(a.streetAddress || "")), score: 3 });
     if (o.latitude && o.longitude && !point) point = inJapan(o.latitude, o.longitude);
@@ -204,12 +222,14 @@ export async function readSite(input) {
   places.push(...findAddresses(html)); point ||= mapPoint(html); const mapUrls = mapLinks(html);
   // 番地か地図のリンクが見つからなければ、アクセスや概要のページも1〜2枚だけ見る
   if (!places.some(p => p.score >= 2) || (!mapUrls.length && !point)) {
-    const links = [...html.matchAll(/<a\b[^>]*>[\s\S]{0,200}?<\/a>/gi)].map(m => m[0]).filter(t => /access|アクセス|交通|概要|about|info|company/i.test(t) && !/privacy|personal|policy|recruit|プライバシー|個人情報|採用/i.test(t)).map(t => { try { const u = new URL(attr(t, "href"), base); u.hash = ""; return u; } catch { return null; } }).filter(u => u && u.host === new URL(base).host && u.href !== base);
+    const links = [...html.matchAll(/<a\b[^>]*>[\s\S]{0,200}?<\/a>/gi)].map(m => m[0]).filter(t => /access|アクセス|交通|概要|about|info|company|location|오시는/i.test(t) && !/privacy|personal|policy|recruit|プライバシー|個人情報|採用/i.test(t)).map(t => { try { const u = new URL(attr(t, "href"), base); u.hash = ""; return u; } catch { return null; } }).filter(u => u && u.host === new URL(base).host && u.href !== base);
     const pages = await Promise.all([...new Set(links.map(String))].sort((a, b) => /access/i.test(b) - /access/i.test(a)).slice(0, 2).map(u => getHtml(u).catch(() => null)));
-    for (const p of pages) if (p) { places.push(...findAddresses(p.html)); point ||= mapPoint(p.html); mapUrls.push(...mapLinks(p.html)); }
+    for (const p of pages) if (p) { seen += p.html; places.push(...findAddresses(p.html)); point ||= mapPoint(p.html); mapUrls.push(...mapLinks(p.html)); }
   }
   // ページの題名や説明に出てくる市町村の住所を優先する（運営会社の住所を選ばないため）
   const name = findName(html, ld), text = pageText(html), about = name + text.slice(0, 600);
+  // ソウルの住所は、日本の住所がないか、URLや題名にソウルとあるときだけ使う（日本の宿のページにソウル支店が載っていることがある）
+  const seoul = findSeoul(seen); if (seoul.length && (!places.length || /seoul|ソウル|서울/i.test(url.href + about))) places = seoul;
   for (const p of places) if (about.includes(p.city.replace(/^.+?郡/, "").replace(/[市区町村]$/, ""))) p.score += 0.5;
   const uniq = [...new Map(places.sort((a, b) => a.score - b.score).map(p => [p.pref + p.city + p.rest, p])).values()].sort((a, b) => b.score - a.score);
   const full = p => p.pref + p.city + p.rest, pins = await Promise.all([...new Set(mapUrls)].slice(0, 4).map(pinOf));
@@ -264,7 +284,7 @@ export async function draftNote(env, b, model = MODEL) {
     { role: "system", content: `あなたは宿の一覧サイトの編集者です。宿の公式サイトの文章から、一言メモを1つだけ日本語で書きます。
 決まり:
 - 形は「地名・特徴。特徴。」。全体で25〜45文字。
-- 地名は県名や市町村名ではなく、住所や文章に出てくるより細かい地名や温泉地の名前（例: 強羅、仙石原、犬吠埼）。
+- 地名は県名や市町村名ではなく、住所や文章に出てくるより細かい地名や温泉地の名前（例: 強羅、仙石原、犬吠埼）。韓国の宿は、明洞、弘大、聖水のように日本でなじみのある漢字で書く。
 - 特徴は、ほかの宿と見分けられる具体的なこと（棟数・客室数、客室露天、眺め、建物、サウナ、食事、開業時期）を2つほど。
 - 文章に書かれていることだけを使う。推測しない。「至福」「極上」「贅沢」「癒し」などの宣伝の言葉、宿の名前、料金、電話番号は書かない。
 - 体言止めにする。メモの文だけを出力し、説明や引用符は付けない。
@@ -297,7 +317,7 @@ export function check(h) {
   const text = (k, label, max, need) => { const v = String(h[k] ?? "").replace(/[\u0000-\u001f\u2028\u2029]+/g, " ").trim(); if (need && !v) throw new Bad(`${label}を入れてください。`); if (v.length > max) throw new Bad(`${label}が長すぎます（${max}文字まで）。`); return v; };
   const num = (k, lo, hi) => { const n = Number(h[k]); return n >= lo && n <= hi ? +n.toFixed(6) : 0; };
   const o = { id: String(h.id || ""), name: text("name", "宿名", 80, true), pref: text("pref", "都道府県", 4, true), city: text("city", "市町村", 30), price: text("price", "料金", 30), lat: num("lat", 24, 46), lng: num("lng", 122, 146), photo: text("photo", "写真のURL", 1000), url: text("url", "公式サイトのURL", 1000), note: text("note", "メモ", 200) };
-  if (!PREFS.includes(o.pref)) throw new Bad("都道府県は「静岡県」のように入れてください。");
+  if (!PREFS.includes(o.pref)) throw new Bad("都道府県は「静岡県」のように入れてください（韓国は「ソウル」）。");
   if (o.url) webUrl(o.url, "公式サイトのURL"); if (o.photo) webUrl(o.photo, "写真のURL");
   if (!o.lat || !o.lng) o.lat = o.lng = 0;
   return o;
