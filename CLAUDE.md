@@ -15,7 +15,7 @@ PC と iPhone の両方で見る。
 - `data.js`: 宿データ（`const HOTELS = [...]`）。宿の追加や削除はこのファイルだけを触る
 - `favicon.svg` / `favicon-32.png` / `apple-touch-icon.png` / `site.webmanifest`: アイコン類（のれんの図柄）
 
-外部読み込み: Leaflet 1.9.4（unpkg）、地図タイル CARTO Voyager、各宿の公式サイトの画像（直リンク）
+外部読み込み: Leaflet 1.9.4（unpkg）、地図タイル 国土地理院 淡色地図（CARTO はキー必須になったため変更）、各宿の公式サイトの画像（直リンク）
 
 ## データ項目
 
